@@ -1,6 +1,7 @@
 // SHA-512 and SHA-384 (FIPS 180-4): one compression function, different initial values and output length.
 // sha512(bytes) → Uint8Array(64), sha384(bytes) → Uint8Array(48): the reusable functions.
 // digest(alg, data): the operation for subtle.digest, for both names.
+// midstate512(block) → the state after one 128-byte block; sha512(rest, state) hashes block || rest (SLH-DSA).
 //
 // 64-bit words are pairs of 32-bit halves (high, low). Low halves are summed as doubles
 // (several 32-bit values stay exact), the carry goes into the high half.
@@ -43,19 +44,32 @@ const IV384 = [
 const B = 4294967296; // 2^32
 const W = new Uint32Array(160);
 
-function hash(data, iv, out) {
-	const n = data.length;
+function hash(data, iv, out, from) {
+	const n = data.length, total = from ? n + 128 : n;
 	// message + 0x80 + zeros + 128-bit big-endian bit length, padded to 128-byte blocks
 	const len = (n + 144) & ~127;
 	const m = new Uint8Array(len);
 	m.set(data);
 	m[n] = 0x80;
-	const hiBits = Math.floor(n / 0x20000000), loBits = (n << 3) >>> 0;
+	const hiBits = Math.floor(total / 0x20000000), loBits = (total << 3) >>> 0;
 	m[len - 8] = hiBits >>> 24; m[len - 7] = hiBits >>> 16; m[len - 6] = hiBits >>> 8; m[len - 5] = hiBits;
 	m[len - 4] = loBits >>> 24; m[len - 3] = loBits >>> 16; m[len - 2] = loBits >>> 8; m[len - 1] = loBits;
 
-	const H = new Uint32Array(iv);
+	const H = new Uint32Array(from || iv);
+	compress(H, m, len);
+	const r = new Uint8Array(out);
+	for (let i = 0; i < out; i++) r[i] = H[i >>> 2] >>> ((3 - (i & 3)) << 3);
+	return r;
+}
 
+export function midstate512(block) {
+	const H = new Uint32Array(IV512);
+	compress(H, block, 128);
+	return H;
+}
+
+// the 128-byte blocks of m[0, len) into the state H
+function compress(H, m, len) {
 	for (let p = 0; p < len; p += 128) {
 		for (let i = 0; i < 32; i++) {
 			const j = p + i * 4;
@@ -108,14 +122,10 @@ function hash(data, iv, out) {
 			H[i] = H[i] + v[i] + (lo >= B ? 1 : 0);
 		}
 	}
-
-	const r = new Uint8Array(out);
-	for (let i = 0; i < out; i++) r[i] = H[i >>> 2] >>> ((3 - (i & 3)) << 3);
-	return r;
 }
 
-export function sha512(data) {
-	return hash(data, IV512, 64);
+export function sha512(data, from) {
+	return hash(data, IV512, 64, from);
 }
 
 export function sha384(data) {

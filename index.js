@@ -44,6 +44,7 @@ import * as chacha from './crypto/subtle/chacha20-poly1305.js';
 import * as argon2 from './crypto/subtle/argon2.js';
 import * as mlKem from './crypto/subtle/ml-kem.js';
 import * as mlDsa from './crypto/subtle/ml-dsa.js';
+import * as slhDsa from './crypto/subtle/slh-dsa.js';
 
 // classes: only for compatibility (instanceof, illegal constructors)
 
@@ -171,6 +172,18 @@ const ALGORITHMS = [
 	['ML-DSA-44', PQSIG, mlDsa],
 	['ML-DSA-65', PQSIG, mlDsa],
 	['ML-DSA-87', PQSIG, mlDsa],
+	['SLH-DSA-SHA2-128s', PQSIG, slhDsa],
+	['SLH-DSA-SHAKE-128s', PQSIG, slhDsa],
+	['SLH-DSA-SHA2-128f', PQSIG, slhDsa],
+	['SLH-DSA-SHAKE-128f', PQSIG, slhDsa],
+	['SLH-DSA-SHA2-192s', PQSIG, slhDsa],
+	['SLH-DSA-SHAKE-192s', PQSIG, slhDsa],
+	['SLH-DSA-SHA2-192f', PQSIG, slhDsa],
+	['SLH-DSA-SHAKE-192f', PQSIG, slhDsa],
+	['SLH-DSA-SHA2-256s', PQSIG, slhDsa],
+	['SLH-DSA-SHAKE-256s', PQSIG, slhDsa],
+	['SLH-DSA-SHA2-256f', PQSIG, slhDsa],
+	['SLH-DSA-SHAKE-256f', PQSIG, slhDsa],
 ];
 
 // Hash functions for the algorithms built on them, by the normalized name:

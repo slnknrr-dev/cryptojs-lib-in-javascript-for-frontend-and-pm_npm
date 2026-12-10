@@ -1,5 +1,6 @@
 // SHA-256 (FIPS 180-4).
 // sha256(bytes) → Uint8Array(32): the reusable function for HMAC, HKDF, PBKDF2, RSA, ECDSA.
+// midstate(block) → the state after one 64-byte block; sha256(rest, state) hashes block || rest (SLH-DSA).
 // digest(alg, data): the operation for subtle.digest.
 
 // first 32 bits of the fractional parts of the cube roots of the first 64 primes
@@ -16,20 +17,37 @@ const K = new Int32Array([
 
 const W = new Int32Array(64);
 
-export function sha256(data) {
-	const n = data.length;
+const IV = [0x6a09e667, 0xbb67ae85 | 0, 0x3c6ef372, 0xa54ff53a | 0, 0x510e527f, 0x9b05688c | 0, 0x1f83d9ab, 0x5be0cd19];
+
+export function midstate(block) {
+	const H = Int32Array.from(IV);
+	compress(H, block, 64);
+	return H;
+}
+
+export function sha256(data, from) {
+	const n = data.length, total = from ? n + 64 : n;
 	// message + 0x80 + zeros + 64-bit big-endian bit length, padded to 64-byte blocks
 	const len = (n + 72) & ~63;
 	const m = new Uint8Array(len);
 	m.set(data);
 	m[n] = 0x80;
-	const hiBits = Math.floor(n / 0x20000000), loBits = (n << 3) >>> 0;
+	const hiBits = Math.floor(total / 0x20000000), loBits = (total << 3) >>> 0;
 	m[len - 8] = hiBits >>> 24; m[len - 7] = hiBits >>> 16; m[len - 6] = hiBits >>> 8; m[len - 5] = hiBits;
 	m[len - 4] = loBits >>> 24; m[len - 3] = loBits >>> 16; m[len - 2] = loBits >>> 8; m[len - 1] = loBits;
 
-	let h0 = 0x6a09e667, h1 = 0xbb67ae85 | 0, h2 = 0x3c6ef372, h3 = 0xa54ff53a | 0;
-	let h4 = 0x510e527f, h5 = 0x9b05688c | 0, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+	const H = from ? Int32Array.from(from) : Int32Array.from(IV);
+	compress(H, m, len);
+	const r = new Uint8Array(32);
+	for (let i = 0; i < 8; i++) {
+		r[i * 4] = H[i] >>> 24; r[i * 4 + 1] = H[i] >>> 16; r[i * 4 + 2] = H[i] >>> 8; r[i * 4 + 3] = H[i];
+	}
+	return r;
+}
 
+// the 64-byte blocks of m[0, len) into the state H
+function compress(H, m, len) {
+	let h0 = H[0], h1 = H[1], h2 = H[2], h3 = H[3], h4 = H[4], h5 = H[5], h6 = H[6], h7 = H[7];
 	for (let p = 0; p < len; p += 64) {
 		for (let i = 0; i < 16; i++) {
 			const j = p + i * 4;
@@ -54,11 +72,7 @@ export function sha256(data) {
 		h4 = (h4 + e) | 0; h5 = (h5 + f) | 0; h6 = (h6 + g) | 0; h7 = (h7 + h) | 0;
 	}
 
-	const r = new Uint8Array(32), hs = [h0, h1, h2, h3, h4, h5, h6, h7];
-	for (let i = 0; i < 8; i++) {
-		r[i * 4] = hs[i] >>> 24; r[i * 4 + 1] = hs[i] >>> 16; r[i * 4 + 2] = hs[i] >>> 8; r[i * 4 + 3] = hs[i];
-	}
-	return r;
+	H[0] = h0; H[1] = h1; H[2] = h2; H[3] = h3; H[4] = h4; H[5] = h5; H[6] = h6; H[7] = h7;
 }
 
 export function digest(alg, data) {
