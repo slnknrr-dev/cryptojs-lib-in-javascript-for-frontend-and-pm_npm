@@ -4,7 +4,7 @@
 // Field elements are bn numbers in Montgomery form; points are Jacobian [X, Y, Z], Z empty = infinity.
 // Key material: { x, y } (affine, plain bn) for a public EC key, plus d for a private one;
 // { x } (32 bytes) for a public OKP key, plus d (32 bytes) for a private one.
-import { createKey, allow, error, KEY } from '../../index.js';
+import { createKey, allow, error, publicKey, KEY } from '../../index.js';
 import { getRandomValues } from '../.getrandomvalues.js';
 import * as bn from './bn.js';
 import * as der from './der.js';
@@ -192,7 +192,7 @@ function curveOf(alg) {
 }
 
 // EC key operations. name: 'ECDSA' | 'ECDH'; use: JWK use; jwkAlg: namedCurve → JWK alg, or null to ignore alg;
-// pub / priv: usages allowed for the public and the private key. Returns { generateKey, importKey, exportKey }.
+// pub / priv: usages allowed for the public and the private key. Returns { generateKey, getPublicKey, importKey, exportKey }.
 export function keys(name, use, jwkAlg, pub, priv) {
 	const algorithm = C => ({ name: name, namedCurve: C.name });
 	function privateFrom(C, d, A) {
@@ -209,6 +209,13 @@ export function keys(name, use, jwkAlg, pub, priv) {
 				publicKey: createKey('public', true, algorithm(C), usages.filter(u => pub.indexOf(u) >= 0), { x: Q.x, y: Q.y }),
 				privateKey: createKey('private', extractable, algorithm(C), usages.filter(u => priv.indexOf(u) >= 0), { x: Q.x, y: Q.y, d: d }),
 			};
+		},
+		getPublicKey(key, usages) {
+			const k = key[KEY];
+			return publicKey(key, usages, pub, { x: k.x, y: k.y });
+		},
+		validate(op, alg) {
+			if (op === 'generateKey' || op === 'importKey') curveOf(alg);
 		},
 		importKey(format, data, alg, extractable, usages) {
 			const C = curveOf(alg);
@@ -312,6 +319,9 @@ export function okpKeys(name, oid, use, jwkAlgs, exportAlg, pub, priv, derive) {
 				publicKey: createKey('public', true, algorithm(), usages.filter(u => pub.indexOf(u) >= 0), { x: x }),
 				privateKey: createKey('private', extractable, algorithm(), usages.filter(u => priv.indexOf(u) >= 0), { x: x, d: d }),
 			};
+		},
+		getPublicKey(key, usages) {
+			return publicKey(key, usages, pub, { x: key[KEY].x });
 		},
 		importKey(format, data, alg, extractable, usages) {
 			let k, type = 'public';

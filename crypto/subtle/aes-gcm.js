@@ -48,12 +48,22 @@ function lengths(a, c) {
 	return t;
 }
 
-// The shared part: H, J0, the CTR stream from inc32(J0) applied to `src`, and the full tag.
-function run(alg, key, src, encrypting) {
+function params(alg) {
 	const tagBits = alg.tagLength === undefined ? 128 : alg.tagLength;
 	if (TAGS.indexOf(tagBits) < 0) throw error('OperationError', 'AES-GCM: ' + tagBits + ' is not a valid tag length');
+	if (!alg.iv.length) throw error('OperationError', 'AES-GCM: iv cannot be empty');
+	return tagBits;
+}
+
+export function validate(op, alg) {
+	if (op === 'encrypt' || op === 'decrypt') params(alg);
+	else k.validate(op, alg);
+}
+
+// The shared part: H, J0, the CTR stream from inc32(J0) applied to `src`, and the full tag.
+function run(alg, key, src, encrypting) {
+	const tagBits = params(alg);
 	const iv = alg.iv, aad = alg.additionalData || new Uint8Array(0);
-	if (!iv.length) throw error('OperationError', 'AES-GCM: iv cannot be empty');
 	const ks = expand(key[KEY]);
 
 	const h = new Uint8Array(16);

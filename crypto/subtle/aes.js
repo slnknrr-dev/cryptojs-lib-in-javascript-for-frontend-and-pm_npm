@@ -138,5 +138,9 @@ export function keys(name, mode, usages) {
 		getKeyLength(alg) {
 			return length(alg.length, 'OperationError');
 		},
+		// SubtleCrypto.supports: the parameter checks of generateKey
+		validate(op, alg) {
+			if (op === 'generateKey') length(alg.length, 'OperationError');
+		},
 	};
 }

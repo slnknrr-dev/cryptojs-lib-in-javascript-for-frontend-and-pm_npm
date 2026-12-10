@@ -6,7 +6,7 @@ import { keys, needs, size, mgf1, publicOp, privateOp } from './rsa.js';
 
 const JWK = { 'SHA-1': 'PS1', 'SHA-256': 'PS256', 'SHA-384': 'PS384', 'SHA-512': 'PS512' };
 const k = keys('RSA-PSS', 'sig', h => JWK[h], ['verify'], ['sign']);
-export const generateKey = k.generateKey, importKey = k.importKey, exportKey = k.exportKey;
+export const generateKey = k.generateKey, importKey = k.importKey, exportKey = k.exportKey, getPublicKey = k.getPublicKey, validate = k.validate;
 
 // M' = 0^8 || mHash || salt
 function digestOf(h, mHash, salt) {

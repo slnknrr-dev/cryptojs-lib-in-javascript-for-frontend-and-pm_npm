@@ -6,7 +6,7 @@ import { keys, needs, size, mgf1, publicOp, privateOp } from './rsa.js';
 
 const JWK = { 'SHA-1': 'RSA-OAEP', 'SHA-256': 'RSA-OAEP-256', 'SHA-384': 'RSA-OAEP-384', 'SHA-512': 'RSA-OAEP-512' };
 const k = keys('RSA-OAEP', 'enc', h => JWK[h], ['encrypt', 'wrapKey'], ['decrypt', 'unwrapKey']);
-export const generateKey = k.generateKey, importKey = k.importKey, exportKey = k.exportKey;
+export const generateKey = k.generateKey, importKey = k.importKey, exportKey = k.exportKey, getPublicKey = k.getPublicKey, validate = k.validate;
 
 export function encrypt(alg, key, data) {
 	const kk = needs(key, 'public'), name = key.algorithm.hash.name, h = hash(name), n = size(kk), hl = h.size;

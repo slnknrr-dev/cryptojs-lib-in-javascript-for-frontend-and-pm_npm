@@ -90,7 +90,7 @@ export function publicKeyOf(seed) {
 }
 
 const k = okpKeys('Ed25519', '1.3.101.112', 'sig', ['Ed25519', 'EdDSA'], 'Ed25519', ['verify'], ['sign'], publicKeyOf);
-export const generateKey = k.generateKey, importKey = k.importKey, exportKey = k.exportKey;
+export const generateKey = k.generateKey, importKey = k.importKey, exportKey = k.exportKey, getPublicKey = k.getPublicKey;
 
 export function sign(alg, key, data) {
 	const kk = needs(key, 'private'), e = expand(kk.d), A = kk.x;

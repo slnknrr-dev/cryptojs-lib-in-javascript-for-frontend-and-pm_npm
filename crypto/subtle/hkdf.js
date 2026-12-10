@@ -10,11 +10,16 @@ export function importKey(format, data, alg, extractable, usages) {
 	return createKey('secret', false, { name: 'HKDF' }, usages, data);
 }
 
-export function deriveBits(alg, key, length) {
+export function validate(op, alg, length) {
+	if (op !== 'deriveBits') return;
 	if (length === null) throw error('OperationError', 'HKDF: length cannot be null');
 	if (length % 8) throw error('OperationError', 'HKDF: length must be a multiple of 8');
+	if (length / 8 > 255 * hash(alg.hash.name).size) throw error('OperationError', 'HKDF: length is too large for the hash');
+}
+
+export function deriveBits(alg, key, length) {
+	validate('deriveBits', alg, length);
 	const name = alg.hash.name, size = hash(name).size, n = length / 8;
-	if (n > 255 * size) throw error('OperationError', 'HKDF: length is too large for the hash');
 	const prk = hmac(name, alg.salt, key[KEY]);
 	const out = new Uint8Array(n), info = alg.info;
 	const m = new Uint8Array(size + info.length + 1);

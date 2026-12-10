@@ -13,6 +13,12 @@ import { importKey } from './crypto/subtle/.importkey.js';
 import { exportKey } from './crypto/subtle/.exportkey.js';
 import { wrapKey } from './crypto/subtle/.wrapkey.js';
 import { unwrapKey } from './crypto/subtle/.unwrapkey.js';
+import { encapsulateKey } from './crypto/subtle/.encapsulatekey.js';
+import { encapsulateBits } from './crypto/subtle/.encapsulatebits.js';
+import { decapsulateKey } from './crypto/subtle/.decapsulatekey.js';
+import { decapsulateBits } from './crypto/subtle/.decapsulatebits.js';
+import { getPublicKey } from './crypto/subtle/.getpublickey.js';
+import { supports } from './crypto/subtle/.supports.js';
 
 import * as aesCbc from './crypto/subtle/aes-cbc.js';
 import * as aesCtr from './crypto/subtle/aes-ctr.js';
@@ -31,6 +37,8 @@ import * as sha512 from './crypto/subtle/sha-512.js';
 import * as hmac from './crypto/subtle/hmac.js';
 import * as hkdf from './crypto/subtle/hkdf.js';
 import * as pbkdf2 from './crypto/subtle/pbkdf2.js';
+import * as keccak from './crypto/subtle/keccak.js';
+import * as kmac from './crypto/subtle/kmac.js';
 
 // classes: only for compatibility (instanceof, illegal constructors)
 
@@ -50,6 +58,12 @@ export class SubtleCrypto {
 	exportKey(...args) { return exportKey(...args) }
 	wrapKey(...args) { return wrapKey(...args) }
 	unwrapKey(...args) { return unwrapKey(...args) }
+	encapsulateKey(...args) { return encapsulateKey(...args) }
+	encapsulateBits(...args) { return encapsulateBits(...args) }
+	decapsulateKey(...args) { return decapsulateKey(...args) }
+	decapsulateBits(...args) { return decapsulateBits(...args) }
+	getPublicKey(...args) { return getPublicKey(...args) }
+	static supports(...args) { return supports(...args) }
 }
 
 const subtle = new SubtleCrypto(TOKEN);
@@ -92,7 +106,9 @@ export function error(name, message) {
 // algorithms
 //
 // Per algorithm: the operations it supports and the parameter dictionary of each
-// (null: plain { name }), as in the specification. impl: the module, or {} until written.
+// (null: plain { name }), as in the specification; impl: the module; raw: the format
+// the algorithm also accepts under the name 'raw' (the algorithms before the
+// "Modern Algorithms" draft: 'raw-secret' for secret keys, 'raw-public' for public ones).
 // An operation listed here but missing in impl rejects with NotSupportedError.
 
 const RSA = { generateKey: 'RsaHashedKeyGenParams', importKey: 'RsaHashedImportParams', exportKey: null };
@@ -100,28 +116,42 @@ const AES = { generateKey: 'AesKeyGenParams', importKey: null, exportKey: null, 
 const EC = { generateKey: 'EcKeyGenParams', importKey: 'EcKeyImportParams', exportKey: null };
 const OKP = { generateKey: null, importKey: null, exportKey: null };
 const KDF = { importKey: null, getKeyLength: null };
+const KMAC = { sign: 'KmacParams', verify: 'KmacParams', generateKey: 'KmacKeyGenParams', importKey: 'KmacImportParams', exportKey: null, getKeyLength: 'KmacImportParams' };
 
 function ops(base, own) { return Object.assign({}, base, own) }
 
+const S = 'raw-secret', P = 'raw-public';
 const ALGORITHMS = [
-	['RSASSA-PKCS1-v1_5', ops(RSA, { sign: null, verify: null }), rsaPkcs1],
-	['RSA-PSS', ops(RSA, { sign: 'RsaPssParams', verify: 'RsaPssParams' }), rsaPss],
-	['RSA-OAEP', ops(RSA, { encrypt: 'RsaOaepParams', decrypt: 'RsaOaepParams' }), rsaOaep],
-	['ECDSA', ops(EC, { sign: 'EcdsaParams', verify: 'EcdsaParams' }), ecdsa],
-	['ECDH', ops(EC, { deriveBits: 'EcdhKeyDeriveParams' }), ecdh],
-	['Ed25519', ops(OKP, { sign: null, verify: null }), ed25519],
-	['X25519', ops(OKP, { deriveBits: 'EcdhKeyDeriveParams' }), x25519],
-	['AES-CTR', ops(AES, { encrypt: 'AesCtrParams', decrypt: 'AesCtrParams' }), aesCtr],
-	['AES-CBC', ops(AES, { encrypt: 'AesCbcParams', decrypt: 'AesCbcParams' }), aesCbc],
-	['AES-GCM', ops(AES, { encrypt: 'AesGcmParams', decrypt: 'AesGcmParams' }), aesGcm],
-	['AES-KW', ops(AES, { wrapKey: null, unwrapKey: null }), aesKw],
-	['HMAC', { sign: null, verify: null, generateKey: 'HmacKeyGenParams', importKey: 'HmacImportParams', exportKey: null, getKeyLength: 'HmacImportParams' }, hmac],
+	['RSASSA-PKCS1-v1_5', ops(RSA, { sign: null, verify: null }), rsaPkcs1, P],
+	['RSA-PSS', ops(RSA, { sign: 'RsaPssParams', verify: 'RsaPssParams' }), rsaPss, P],
+	['RSA-OAEP', ops(RSA, { encrypt: 'RsaOaepParams', decrypt: 'RsaOaepParams' }), rsaOaep, P],
+	['ECDSA', ops(EC, { sign: 'EcdsaParams', verify: 'EcdsaParams' }), ecdsa, P],
+	['ECDH', ops(EC, { deriveBits: 'EcdhKeyDeriveParams' }), ecdh, P],
+	['Ed25519', ops(OKP, { sign: null, verify: null }), ed25519, P],
+	['X25519', ops(OKP, { deriveBits: 'EcdhKeyDeriveParams' }), x25519, P],
+	['AES-CTR', ops(AES, { encrypt: 'AesCtrParams', decrypt: 'AesCtrParams' }), aesCtr, S],
+	['AES-CBC', ops(AES, { encrypt: 'AesCbcParams', decrypt: 'AesCbcParams' }), aesCbc, S],
+	['AES-GCM', ops(AES, { encrypt: 'AesGcmParams', decrypt: 'AesGcmParams' }), aesGcm, S],
+	['AES-KW', ops(AES, { wrapKey: null, unwrapKey: null }), aesKw, S],
+	['HMAC', { sign: null, verify: null, generateKey: 'HmacKeyGenParams', importKey: 'HmacImportParams', exportKey: null, getKeyLength: 'HmacImportParams' }, hmac, S],
 	['SHA-1', { digest: null }, sha1],
 	['SHA-256', { digest: null }, sha256],
 	['SHA-384', { digest: null }, sha512],
 	['SHA-512', { digest: null }, sha512],
-	['HKDF', ops(KDF, { deriveBits: 'HkdfParams' }), hkdf],
-	['PBKDF2', ops(KDF, { deriveBits: 'Pbkdf2Params' }), pbkdf2],
+	['HKDF', ops(KDF, { deriveBits: 'HkdfParams' }), hkdf, S],
+	['PBKDF2', ops(KDF, { deriveBits: 'Pbkdf2Params' }), pbkdf2, S],
+	// Modern Algorithms in the Web Cryptography API (WICG draft)
+	['SHA3-256', { digest: null }, keccak],
+	['SHA3-384', { digest: null }, keccak],
+	['SHA3-512', { digest: null }, keccak],
+	['cSHAKE128', { digest: 'CShakeParams' }, keccak],
+	['cSHAKE256', { digest: 'CShakeParams' }, keccak],
+	['TurboSHAKE128', { digest: 'TurboShakeParams' }, keccak],
+	['TurboSHAKE256', { digest: 'TurboShakeParams' }, keccak],
+	['KT128', { digest: 'KangarooTwelveParams' }, keccak],
+	['KT256', { digest: 'KangarooTwelveParams' }, keccak],
+	['KMAC128', KMAC, kmac],
+	['KMAC256', KMAC, kmac],
 ];
 
 // Hash functions for the algorithms built on them, by the normalized name:
@@ -157,11 +187,28 @@ const DICTIONARIES = {
 	HmacImportParams: [['hash', 'hash', 1], ['length', 'ulong', 0]],
 	HkdfParams: [['hash', 'hash', 1], ['info', 'bytes', 1], ['salt', 'bytes', 1]],
 	Pbkdf2Params: [['hash', 'hash', 1], ['iterations', 'ulong', 1], ['salt', 'bytes', 1]],
+	// [EnforceRange] members: 'ulong!', 'octet!'
+	ContextParams: [['context', 'bytes', 0]],
+	AeadParams: [['additionalData', 'bytes', 0], ['iv', 'bytes', 1], ['tagLength', 'octet!', 0]],
+	CShakeParams: [['customization', 'bytes', 0], ['functionName', 'bytes', 0], ['outputLength', 'ulong!', 1]],
+	TurboShakeParams: [['domainSeparation', 'octet!', 0], ['outputLength', 'ulong!', 1]],
+	KangarooTwelveParams: [['customization', 'bytes', 0], ['outputLength', 'ulong!', 1]],
+	KmacKeyGenParams: [['length', 'ulong!', 0]],
+	KmacImportParams: [['length', 'ulong!', 0]],
+	KmacParams: [['customization', 'bytes', 0], ['outputLength', 'ulong!', 1]],
+	Argon2Params: [['associatedData', 'bytes', 0], ['memory', 'ulong!', 1], ['nonce', 'bytes', 1], ['parallelism', 'ulong!', 1],
+		['passes', 'ulong!', 1], ['secretValue', 'bytes', 0], ['version', 'octet!', 0]],
 };
 
 // Lookup by the name in ASCII upper case: names match case-insensitively, ASCII only.
 const BY_NAME = {};
-for (const a of ALGORITHMS) BY_NAME[upper(a[0])] = { name: a[0], ops: a[1], impl: a[2] };
+for (const a of ALGORITHMS) BY_NAME[upper(a[0])] = { name: a[0], ops: a[1], impl: a[2], raw: a[3] };
+
+// The module of a registered algorithm (or undefined), for SubtleCrypto.supports.
+export function module(name) {
+	const a = BY_NAME[upper(String(name))];
+	return a && a.impl;
+}
 
 function upper(s) {
 	return s.replace(/[a-z]+/g, m => m.toUpperCase());
@@ -194,6 +241,8 @@ function convert(v, type, where) {
 		case 'ulong': return integer(v, 4294967296);
 		case 'ushort': return integer(v, 65536);
 		case 'octet': return integer(v, 256);
+		case 'ulong!': return enforce(v, 4294967295, where);
+		case 'octet!': return enforce(v, 255, where);
 		case 'string': return String(v);
 		case 'bytes': return bytes(v, where);
 		case 'hash': return normalize(v, 'digest');
@@ -207,6 +256,15 @@ function integer(v, mod) {
 	if (!isFinite(x)) return 0;
 	x = Math.trunc(x) % mod;
 	return x < 0 ? x + mod : x;
+}
+
+// WebIDL [EnforceRange] unsigned integer: NaN, infinities and values out of 0..max → TypeError.
+export function enforce(v, max, where) {
+	const x = Number(v);
+	if (!isFinite(x)) throw new TypeError((where || 'value') + ': not a finite number');
+	const t = Math.trunc(x);
+	if (t < 0 || t > max) throw new TypeError((where || 'value') + ': out of range');
+	return t + 0;
 }
 
 // bytes and buffers
@@ -259,7 +317,35 @@ export function usable(k, alg, usage, where) {
 	return k;
 }
 
-const USAGES = ['encrypt', 'decrypt', 'sign', 'verify', 'deriveKey', 'deriveBits', 'wrapKey', 'unwrapKey'];
+const USAGES = ['encrypt', 'decrypt', 'sign', 'verify', 'deriveKey', 'deriveBits', 'wrapKey', 'unwrapKey',
+	'encapsulateKey', 'encapsulateBits', 'decapsulateKey', 'decapsulateBits'];
+
+const FORMATS = ['raw-public', 'raw-private', 'raw-seed', 'raw-secret', 'raw', 'spki', 'pkcs8', 'jwk'];
+
+// A KeyFormat argument (TypeError otherwise), as the algorithm module of name expects it:
+// the algorithms that knew only 'raw' get 'raw' for their alias ('raw-secret' or 'raw-public').
+export function keyFormat(format, name) {
+	format = String(format);
+	if (FORMATS.indexOf(format) < 0) throw new TypeError("format: '" + format + "' is not a valid KeyFormat");
+	const a = BY_NAME[upper(String(name))];
+	return a && format === a.raw ? 'raw' : format;
+}
+
+// A copy of a key algorithm object: getPublicKey gives the public key its own.
+function copy(v) {
+	if (ArrayBuffer.isView(v)) return v.slice();
+	if (v === null || typeof v !== 'object') return v;
+	const r = {};
+	for (const k of Object.keys(v)) r[k] = copy(v[k]);
+	return r;
+}
+
+// For algorithm modules, getPublicKey: the public key of a private one, with the public material.
+// usages outside pub → SyntaxError.
+export function publicKey(key, list, pub, material) {
+	allow(list, pub);
+	return createKey('public', true, copy(key.algorithm), list, material);
+}
 
 // keyUsages argument: each must be a KeyUsage (TypeError otherwise).
 // Result: no duplicates, in the canonical order above.

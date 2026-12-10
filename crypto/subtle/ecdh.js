@@ -5,7 +5,7 @@ import { CURVES, keys, needs, multiply, affine, jacobian, truncate, peer } from 
 
 // public ECDH keys have no usages
 const k = keys('ECDH', 'enc', null, [], ['deriveKey', 'deriveBits']);
-export const generateKey = k.generateKey, importKey = k.importKey, exportKey = k.exportKey;
+export const generateKey = k.generateKey, importKey = k.importKey, exportKey = k.exportKey, getPublicKey = k.getPublicKey, validate = k.validate;
 
 export function deriveBits(alg, key, length) {
 	const kk = needs(key, 'private'), Q = peer(alg, key), C = CURVES[key.algorithm.namedCurve];

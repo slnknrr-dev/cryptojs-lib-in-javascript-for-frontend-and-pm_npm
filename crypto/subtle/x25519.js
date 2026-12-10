@@ -41,7 +41,7 @@ export function publicKeyOf(d) {
 
 // public X25519 keys have no usages
 const k = okpKeys('X25519', '1.3.101.110', 'enc', null, undefined, [], ['deriveKey', 'deriveBits'], publicKeyOf);
-export const generateKey = k.generateKey, importKey = k.importKey, exportKey = k.exportKey;
+export const generateKey = k.generateKey, importKey = k.importKey, exportKey = k.exportKey, getPublicKey = k.getPublicKey;
 
 export function deriveBits(alg, key, length) {
 	const kk = needs(key, 'private'), pub = peer(alg, key);

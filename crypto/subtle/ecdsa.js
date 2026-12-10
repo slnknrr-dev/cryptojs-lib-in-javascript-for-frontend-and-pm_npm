@@ -8,7 +8,7 @@ import { CURVES, keys, needs, multiply, add, affine, jacobian } from './ec.js';
 
 const JWK = { 'P-256': 'ES256', 'P-384': 'ES384', 'P-521': 'ES512' };
 const k = keys('ECDSA', 'sig', c => JWK[c], ['verify'], ['sign']);
-export const generateKey = k.generateKey, importKey = k.importKey, exportKey = k.exportKey;
+export const generateKey = k.generateKey, importKey = k.importKey, exportKey = k.exportKey, getPublicKey = k.getPublicKey, validate = k.validate;
 
 // leftmost nbits of the hash as an integer (SEC 1, 4.1.3 step 5; RFC 6979 bits2int)
 function bits2int(C, b) {

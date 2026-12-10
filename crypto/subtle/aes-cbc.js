@@ -10,6 +10,11 @@ function iv(alg) {
 	return alg.iv;
 }
 
+export function validate(op, alg) {
+	if (op === 'encrypt' || op === 'decrypt') iv(alg);
+	else k.validate(op, alg);
+}
+
 export function encrypt(alg, key, data) {
 	const v = iv(alg), ks = expand(key[KEY]);
 	const n = data.length, pad = 16 - (n & 15), out = new Uint8Array(n + pad);

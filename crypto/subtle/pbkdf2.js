@@ -10,10 +10,15 @@ export function importKey(format, data, alg, extractable, usages) {
 	return createKey('secret', false, { name: 'PBKDF2' }, usages, data);
 }
 
-export function deriveBits(alg, key, length) {
+export function validate(op, alg, length) {
+	if (op !== 'deriveBits') return;
 	if (length === null) throw error('OperationError', 'PBKDF2: length cannot be null');
 	if (length % 8) throw error('OperationError', 'PBKDF2: length must be a multiple of 8');
 	if (alg.iterations === 0) throw error('OperationError', 'PBKDF2: iterations cannot be zero');
+}
+
+export function deriveBits(alg, key, length) {
+	validate('deriveBits', alg, length);
 	const h = hash(alg.hash.name), f = h.f, B = h.block, S = h.size, n = length / 8;
 	const c = alg.iterations, salt = alg.salt;
 	let k = key[KEY];

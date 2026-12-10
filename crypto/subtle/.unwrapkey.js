@@ -1,13 +1,11 @@
-import { normalize, bytes, usages, usable, implementation, error, unutf8, nonempty } from '../../index.js';
+import { normalize, bytes, usages, usable, implementation, error, unutf8, nonempty, keyFormat } from '../../index.js';
 
-const FORMATS = ['raw', 'spki', 'pkcs8', 'jwk'];
 
 // Async, like the original: the unwrapKey operation of the algorithm (AES-KW) or its decrypt,
 // then importKey.
 export function unwrapKey(format, wrappedKey, unwrappingKey, unwrapAlgorithm, unwrappedKeyAlgorithm, extractable, keyUsages) {
 	return new Promise(resolve => {
-		format = String(format);
-		if (FORMATS.indexOf(format) < 0) throw new TypeError("format: '" + format + "' is not a valid KeyFormat");
+		format = keyFormat(format);
 		let alg, op = 'unwrapKey';
 		try { alg = normalize(unwrapAlgorithm, op) } catch (e) { alg = normalize(unwrapAlgorithm, op = 'decrypt') }
 		const imp = normalize(unwrappedKeyAlgorithm, 'importKey');
@@ -19,7 +17,7 @@ export function unwrapKey(format, wrappedKey, unwrappingKey, unwrapAlgorithm, un
 			try { data = JSON.parse(unutf8(data)) } catch (e) { throw error('DataError', 'The unwrapped key is not a valid JSON Web Key') }
 			if (data === null || typeof data !== 'object') throw error('DataError', 'The unwrapped key is not a valid JSON Web Key');
 		}
-		const key = implementation(imp.name, 'importKey')(format, data, imp, !!extractable, list);
+		const key = implementation(imp.name, 'importKey')(keyFormat(format, imp.name), data, imp, !!extractable, list);
 		key.extractable = !!extractable;
 		key.usages = list;
 		resolve(nonempty(key));

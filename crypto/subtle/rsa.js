@@ -3,7 +3,7 @@
 //
 // Key material: { n, e } for a public key, { n, e, d, p, q, dp, dq, qi } for a private one,
 // all bn numbers (Uint32Array, see bn.js).
-import { createKey, allow, error, hash, KEY } from '../../index.js';
+import { createKey, allow, error, hash, publicKey, KEY } from '../../index.js';
 import { getRandomValues } from '../.getrandomvalues.js';
 import * as bn from './bn.js';
 import * as der from './der.js';
@@ -164,8 +164,12 @@ function valid(k) {
 
 // name: 'RSA-OAEP'…; use: JWK use ('enc' | 'sig'); jwkAlg(hashName) → JWK alg;
 // pub / priv: usages allowed for the public and the private key.
-// Returns { generateKey, importKey, exportKey }.
+// Returns { generateKey, getPublicKey, importKey, exportKey }.
 export function keys(name, use, jwkAlg, pub, priv) {
+	function checkGen(bits, e) {
+		if (bits < 512 || bits > 16384) throw error('OperationError', name + ': modulusLength must be between 512 and 16384');
+		if (bn.bitLength(e) < 2 || !(e[0] & 1)) throw error('OperationError', name + ': publicExponent must be odd and at least 3');
+	}
 	function algorithm(k, hashName) {
 		return { name: name, modulusLength: bn.bitLength(k.n), publicExponent: bn.toBytes(k.e), hash: { name: hashName } };
 	}
@@ -173,13 +177,19 @@ export function keys(name, use, jwkAlg, pub, priv) {
 		generateKey(alg, extractable, usages) {
 			allow(usages, pub.concat(priv));
 			const bits = alg.modulusLength, e = bn.fromBytes(alg.publicExponent);
-			if (bits < 512 || bits > 16384) throw error('OperationError', name + ': modulusLength must be between 512 and 16384');
-			if (bn.bitLength(e) < 2 || !(e[0] & 1)) throw error('OperationError', name + ': publicExponent must be odd and at least 3');
+			checkGen(bits, e);
 			const k = generate(bits, e);
 			return {
 				publicKey: createKey('public', true, algorithm(k, alg.hash.name), usages.filter(u => pub.indexOf(u) >= 0), { n: k.n, e: k.e }),
 				privateKey: createKey('private', extractable, algorithm(k, alg.hash.name), usages.filter(u => priv.indexOf(u) >= 0), k),
 			};
+		},
+		getPublicKey(key, usages) {
+			const k = key[KEY];
+			return publicKey(key, usages, pub, { n: k.n, e: k.e });
+		},
+		validate(op, alg) {
+			if (op === 'generateKey') checkGen(alg.modulusLength, bn.fromBytes(alg.publicExponent));
 		},
 		importKey(format, data, alg, extractable, usages) {
 			let k, type;

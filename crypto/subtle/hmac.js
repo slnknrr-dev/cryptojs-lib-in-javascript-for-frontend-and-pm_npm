@@ -83,6 +83,11 @@ export function verify(alg, key, signature, data) {
 }
 
 // For deriveKey: length 0 is a TypeError here, as in the specification.
+export function validate(op, alg) {
+	if (op === 'generateKey') keyLength(alg, error('OperationError', 'HMAC key length cannot be 0'));
+	if (op === 'importKey' && alg.length !== undefined) keyLength(alg, error('DataError', 'HMAC key length cannot be 0'));
+}
+
 export function getKeyLength(alg) {
 	return keyLength(alg, new TypeError('HmacImportParams.length cannot be 0'));
 }

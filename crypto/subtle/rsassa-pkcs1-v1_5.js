@@ -5,7 +5,7 @@ import { keys, needs, size, publicOp, privateOp } from './rsa.js';
 
 const JWK = { 'SHA-1': 'RS1', 'SHA-256': 'RS256', 'SHA-384': 'RS384', 'SHA-512': 'RS512' };
 const k = keys('RSASSA-PKCS1-v1_5', 'sig', h => JWK[h], ['verify'], ['sign']);
-export const generateKey = k.generateKey, importKey = k.importKey, exportKey = k.exportKey;
+export const generateKey = k.generateKey, importKey = k.importKey, exportKey = k.exportKey, getPublicKey = k.getPublicKey, validate = k.validate;
 
 // DER of DigestInfo up to the digest itself (RFC 8017, 9.2, note 1)
 const PREFIX = {

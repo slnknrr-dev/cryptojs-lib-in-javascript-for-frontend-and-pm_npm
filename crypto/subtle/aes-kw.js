@@ -3,7 +3,7 @@ import { error, KEY } from '../../index.js';
 import { expand, encryptBlock, decryptBlock, keys } from './aes.js';
 
 const k = keys('AES-KW', 'KW', ['wrapKey', 'unwrapKey']);
-export const generateKey = k.generateKey, importKey = k.importKey, exportKey = k.exportKey, getKeyLength = k.getKeyLength;
+export const generateKey = k.generateKey, importKey = k.importKey, exportKey = k.exportKey, getKeyLength = k.getKeyLength, validate = k.validate;
 
 // B = A || R[i]; A ^= t on its low 32 bits (t < 2^32 for any realistic key)
 function xorT(b, t) {

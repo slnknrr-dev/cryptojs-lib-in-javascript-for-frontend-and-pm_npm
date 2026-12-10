@@ -14,11 +14,21 @@ function increment(ctr, bits) {
 	}
 }
 
-// encrypt and decrypt are the same operation
-export function encrypt(alg, key, data) {
+function params(alg) {
 	if (alg.counter.length !== 16) throw error('OperationError', 'AES-CTR: counter must be 16 bytes');
 	const bits = alg.length;
 	if (bits < 1 || bits > 128) throw error('OperationError', 'AES-CTR: length must be between 1 and 128');
+	return bits;
+}
+
+export function validate(op, alg) {
+	if (op === 'encrypt' || op === 'decrypt') params(alg);
+	else k.validate(op, alg);
+}
+
+// encrypt and decrypt are the same operation
+export function encrypt(alg, key, data) {
+	const bits = params(alg);
 	const n = data.length, blocks = Math.ceil(n / 16);
 	if (bits < 53 && blocks > Math.pow(2, bits)) throw error('OperationError', 'AES-CTR: the counter would repeat');
 	const ks = expand(key[KEY]), ctr = Uint8Array.from(alg.counter), stream = new Uint8Array(16), out = new Uint8Array(n);
