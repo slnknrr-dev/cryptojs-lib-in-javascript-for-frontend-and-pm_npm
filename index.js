@@ -17,6 +17,7 @@ import { unwrapKey } from './crypto/subtle/.unwrapkey.js';
 import * as aesCbc from './crypto/subtle/aes-cbc.js';
 import * as aesCtr from './crypto/subtle/aes-ctr.js';
 import * as aesGcm from './crypto/subtle/aes-gcm.js';
+import * as aesKw from './crypto/subtle/aes-kw.js';
 import * as rsaOaep from './crypto/subtle/rsa-oaep.js';
 import * as sha1 from './crypto/subtle/sha-1.js';
 import * as sha256 from './crypto/subtle/sha-256.js';
@@ -107,7 +108,7 @@ const ALGORITHMS = [
 	['AES-CTR', ops(AES, { encrypt: 'AesCtrParams', decrypt: 'AesCtrParams' }), aesCtr],
 	['AES-CBC', ops(AES, { encrypt: 'AesCbcParams', decrypt: 'AesCbcParams' }), aesCbc],
 	['AES-GCM', ops(AES, { encrypt: 'AesGcmParams', decrypt: 'AesGcmParams' }), aesGcm],
-	['AES-KW', ops(AES, { wrapKey: null, unwrapKey: null }), {}],
+	['AES-KW', ops(AES, { wrapKey: null, unwrapKey: null }), aesKw],
 	['HMAC', { sign: null, verify: null, generateKey: 'HmacKeyGenParams', importKey: 'HmacImportParams', exportKey: null, getKeyLength: 'HmacImportParams' }, hmac],
 	['SHA-1', { digest: null }, sha1],
 	['SHA-256', { digest: null }, sha256],
