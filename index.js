@@ -31,6 +31,8 @@ import * as ecdsa from './crypto/subtle/ecdsa.js';
 import * as ecdh from './crypto/subtle/ecdh.js';
 import * as ed25519 from './crypto/subtle/ed25519.js';
 import * as x25519 from './crypto/subtle/x25519.js';
+import * as ed448 from './crypto/subtle/ed448.js';
+import * as x448 from './crypto/subtle/x448.js';
 import * as sha1 from './crypto/subtle/sha-1.js';
 import * as sha256 from './crypto/subtle/sha-256.js';
 import * as sha512 from './crypto/subtle/sha-512.js';
@@ -139,6 +141,8 @@ const ALGORITHMS = [
 	['ECDH', ops(EC, { deriveBits: 'EcdhKeyDeriveParams' }), ecdh, P],
 	['Ed25519', ops(OKP, { sign: null, verify: null }), ed25519, P],
 	['X25519', ops(OKP, { deriveBits: 'EcdhKeyDeriveParams' }), x25519, P],
+	['Ed448', ops(OKP, { sign: 'Ed448Params', verify: 'Ed448Params' }), ed448, P],
+	['X448', ops(OKP, { deriveBits: 'EcdhKeyDeriveParams' }), x448, P],
 	['AES-CTR', ops(AES, { encrypt: 'AesCtrParams', decrypt: 'AesCtrParams' }), aesCtr, S],
 	['AES-CBC', ops(AES, { encrypt: 'AesCbcParams', decrypt: 'AesCbcParams' }), aesCbc, S],
 	['AES-GCM', ops(AES, { encrypt: 'AesGcmParams', decrypt: 'AesGcmParams' }), aesGcm, S],
@@ -214,6 +218,7 @@ const DICTIONARIES = {
 	EcKeyGenParams: [['namedCurve', 'string', 1]],
 	EcKeyImportParams: [['namedCurve', 'string', 1]],
 	EcdhKeyDeriveParams: [['public', 'key', 1]],
+	Ed448Params: [['context', 'bytes', 0]],
 	AesCtrParams: [['counter', 'bytes', 1], ['length', 'octet', 1]],
 	AesCbcParams: [['iv', 'bytes', 1]],
 	AesGcmParams: [['additionalData', 'bytes', 0], ['iv', 'bytes', 1], ['tagLength', 'octet', 0]],

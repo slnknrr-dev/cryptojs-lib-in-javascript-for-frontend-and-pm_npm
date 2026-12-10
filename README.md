@@ -5,7 +5,7 @@ The Web Crypto API for pages without HTTPS, including the post-quantum algorithm
 Browsers expose `crypto.subtle` and `crypto.randomUUID()` only in secure contexts. A page served over plain `http://` (a device on a local network, an intranet tool, a legacy setup) gets `undefined`. This library is the same API in plain JavaScript:
 
 - **The same sync/async model as the original.** `getRandomValues`, `randomUUID` and `SubtleCrypto.supports` are synchronous. Every `subtle` method returns a promise, and every error rejects it, never throws.
-- **The same algorithms, parameters, key formats and error names.** It was checked call by call against a native implementation and the published test vectors: about 7,000 comparisons of outputs, keys and errors.
+- **The same algorithms, parameters, key formats and error names.** It was checked call by call against a native implementation and the published test vectors: about 7,500 comparisons of outputs, keys and errors.
 - **Similar objects are accepted.** Wherever the original wants a `BufferSource` or a `Uint8Array`, any array-like of bytes works: `iv: [0, 0, 0, …]`, `digest('SHA-256', [0x61, 0x62, 0x63])`.
 - **No dependencies, no classes beyond the ones needed for compatibility.** Each algorithm is one file of plain functions.
 
@@ -70,6 +70,8 @@ The Web Cryptography API:
 | ECDH (P-256, P-384, P-521) | deriveBits, deriveKey, generateKey | raw, spki, pkcs8, jwk |
 | Ed25519 | sign, verify, generateKey | raw, spki, pkcs8, jwk |
 | X25519 | deriveBits, deriveKey, generateKey | raw, spki, pkcs8, jwk |
+| Ed448 (with a context) | sign, verify, generateKey | raw, spki, pkcs8, jwk |
+| X448 | deriveBits, deriveKey, generateKey | raw, spki, pkcs8, jwk |
 | AES-CTR, AES-CBC, AES-GCM | encrypt, decrypt, wrapKey, unwrapKey, generateKey | raw, jwk |
 | AES-KW | wrapKey, unwrapKey, generateKey | raw, jwk |
 | HMAC | sign, verify, generateKey | raw, jwk |
@@ -134,6 +136,8 @@ Speed on a desktop (Node.js 24):
 | RSA-2048 key generation | about 2 s |
 | ECDSA P-256 sign | 8 ms |
 | Ed25519 sign | 5 ms |
+| Ed448 sign | 16 ms |
+| X448 | 12 ms |
 | ML-KEM-768 encapsulate / decapsulate | 0.5 ms / 0.3 ms |
 | ML-DSA-65 sign / verify | 10 ms / 1.4 ms |
 | SLH-DSA-SHA2-128f sign | 170 ms |

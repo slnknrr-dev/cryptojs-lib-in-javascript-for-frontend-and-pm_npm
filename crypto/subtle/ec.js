@@ -3,7 +3,7 @@
 //
 // Field elements are bn numbers in Montgomery form; points are Jacobian [X, Y, Z], Z empty = infinity.
 // Key material: { x, y } (affine, plain bn) for a public EC key, plus d for a private one;
-// { x } (32 bytes) for a public OKP key, plus d (32 bytes) for a private one.
+// { x } for a public OKP key, plus d for a private one (32 bytes; Ed448 57, X448 56).
 import { createKey, allow, error, publicKey, KEY } from '../../index.js';
 import { getRandomValues } from '../.getrandomvalues.js';
 import * as bn from './bn.js';
@@ -300,11 +300,13 @@ function curveOfAlgorithmIdentifier(b, n, C) {
 
 // OKP key operations (RFC 8410 / 8037). name: 'Ed25519' | 'X25519'; oid; use: JWK use;
 // jwkAlgs: accepted JWK alg values (null: ignored), exportAlg: alg written on export (or undefined);
-// derive(seed bytes) → public key bytes. Returns { generateKey, importKey, exportKey }.
-export function okpKeys(name, oid, use, jwkAlgs, exportAlg, pub, priv, derive) {
+// derive(seed bytes) → public key bytes; size: key length in bytes (32 by default).
+// Returns { generateKey, getPublicKey, importKey, exportKey }.
+export function okpKeys(name, oid, use, jwkAlgs, exportAlg, pub, priv, derive, size) {
+	size = size || 32;
 	const algorithm = () => ({ name: name });
 	function exact(b, what) {
-		if (b.length !== 32) throw error('DataError', name + ': ' + what + ' must be 32 bytes');
+		if (b.length !== size) throw error('DataError', name + ': ' + what + ' must be ' + size + ' bytes');
 		return Uint8Array.from(b);
 	}
 	function checkAlgorithmIdentifier(b, n) {
@@ -314,7 +316,7 @@ export function okpKeys(name, oid, use, jwkAlgs, exportAlg, pub, priv, derive) {
 	return {
 		generateKey(alg, extractable, usages) {
 			allow(usages, pub.concat(priv));
-			const d = getRandomValues(new Uint8Array(32)), x = derive(d);
+			const d = getRandomValues(new Uint8Array(size)), x = derive(d);
 			return {
 				publicKey: createKey('public', true, algorithm(), usages.filter(u => pub.indexOf(u) >= 0), { x: x }),
 				privateKey: createKey('private', extractable, algorithm(), usages.filter(u => priv.indexOf(u) >= 0), { x: x, d: d }),
@@ -353,7 +355,7 @@ export function okpKeys(name, oid, use, jwkAlgs, exportAlg, pub, priv, derive) {
 				const x = exact(unb64u(data.x, 'x'), 'x');
 				if (type === 'private') {
 					const d = exact(unb64u(data.d, 'd'), 'd'), q = derive(d);
-					for (let i = 0; i < 32; i++) if (q[i] !== x[i]) throw error('DataError', name + ': the public key does not match the private key');
+					for (let i = 0; i < size; i++) if (q[i] !== x[i]) throw error('DataError', name + ': the public key does not match the private key');
 					k = { x: x, d: d };
 				} else k = { x: x };
 			} else throw error('NotSupportedError', name + ': format ' + format + ' is not supported');
