@@ -42,6 +42,7 @@ import * as kmac from './crypto/subtle/kmac.js';
 import * as aesOcb from './crypto/subtle/aes-ocb.js';
 import * as chacha from './crypto/subtle/chacha20-poly1305.js';
 import * as argon2 from './crypto/subtle/argon2.js';
+import * as mlKem from './crypto/subtle/ml-kem.js';
 
 // classes: only for compatibility (instanceof, illegal constructors)
 
@@ -120,6 +121,7 @@ const EC = { generateKey: 'EcKeyGenParams', importKey: 'EcKeyImportParams', expo
 const OKP = { generateKey: null, importKey: null, exportKey: null };
 const KDF = { importKey: null, getKeyLength: null };
 const ARGON2 = { deriveBits: 'Argon2Params', importKey: null, getKeyLength: null };
+const KEM = { encapsulate: null, decapsulate: null, generateKey: null, importKey: null, exportKey: null };
 const KMAC = { sign: 'KmacParams', verify: 'KmacParams', generateKey: 'KmacKeyGenParams', importKey: 'KmacImportParams', exportKey: null, getKeyLength: 'KmacImportParams' };
 
 function ops(base, own) { return Object.assign({}, base, own) }
@@ -161,6 +163,9 @@ const ALGORITHMS = [
 	['Argon2d', ARGON2, argon2],
 	['Argon2i', ARGON2, argon2],
 	['Argon2id', ARGON2, argon2],
+	['ML-KEM-512', KEM, mlKem],
+	['ML-KEM-768', KEM, mlKem],
+	['ML-KEM-1024', KEM, mlKem],
 ];
 
 // Hash functions for the algorithms built on them, by the normalized name:

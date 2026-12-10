@@ -1,4 +1,4 @@
-import { normalize, module, enforce } from '../../index.js';
+import { normalize, module, enforce, keyFormat } from '../../index.js';
 
 const OPERATIONS = ['encrypt', 'decrypt', 'sign', 'verify', 'digest', 'generateKey', 'deriveKey', 'deriveBits', 'importKey',
 	'exportKey', 'wrapKey', 'unwrapKey', 'encapsulateKey', 'encapsulateBits', 'decapsulateKey', 'decapsulateBits', 'getPublicKey'];
@@ -23,12 +23,11 @@ export function supports(operation, algorithm, extra) {
 		if (!check('exportKey', extra, null)) return false;
 	}
 	if (operation === 'encapsulateKey' || operation === 'decapsulateKey') {
-		// the shared key: 256 bits for every KEM, imported as raw-secret
+		// the shared key: 256 bits for every KEM, imported as raw-secret (one such import must work)
 		if (!check('encapsulate', algorithm, null)) return false;
 		if (!check('importKey', extra, null)) return false;
-		const a = attempt(() => normalize(extra, 'importKey'));
-		const m = a && module(a.name);
-		if (!m || !attempt(() => m.validate ? (m.validate('importKey', a, 256), true) : true)) return false;
+		const a = normalize(extra, 'importKey'), m = module(a.name);
+		if (!attempt(() => (m.importKey(keyFormat('raw-secret', a.name), new Uint8Array(32), a, false, []), true))) return false;
 	}
 	if (operation === 'deriveKey') {
 		const a = attempt(() => normalize(extra, 'getKeyLength'));

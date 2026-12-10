@@ -1,6 +1,6 @@
 import { normalize, usages, usable, implementation, error, buffer, keyFormat } from '../../index.js';
 
-// Async, like the original: resolves with { sharedKey: CryptoKey, ciphertext: ArrayBuffer }.
+// Async, like the original: resolves with { ciphertext: ArrayBuffer, sharedKey: CryptoKey }.
 export function encapsulateKey(encapsulationAlgorithm, encapsulationKey, sharedKeyAlgorithm, extractable, keyUsages) {
 	return new Promise(resolve => {
 		const alg = normalize(encapsulationAlgorithm, 'encapsulate');
@@ -12,6 +12,7 @@ export function encapsulateKey(encapsulationAlgorithm, encapsulationKey, sharedK
 		if (!list.length) throw error('SyntaxError', 'Usages cannot be empty when creating a key');
 		key.extractable = !!extractable;
 		key.usages = list;
-		resolve({ sharedKey: key, ciphertext: buffer(r.ciphertext) });
+		// a dictionary converts with its members in lexicographic order
+		resolve({ ciphertext: buffer(r.ciphertext), sharedKey: key });
 	});
 }
