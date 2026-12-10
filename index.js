@@ -43,6 +43,7 @@ import * as aesOcb from './crypto/subtle/aes-ocb.js';
 import * as chacha from './crypto/subtle/chacha20-poly1305.js';
 import * as argon2 from './crypto/subtle/argon2.js';
 import * as mlKem from './crypto/subtle/ml-kem.js';
+import * as mlDsa from './crypto/subtle/ml-dsa.js';
 
 // classes: only for compatibility (instanceof, illegal constructors)
 
@@ -122,6 +123,7 @@ const OKP = { generateKey: null, importKey: null, exportKey: null };
 const KDF = { importKey: null, getKeyLength: null };
 const ARGON2 = { deriveBits: 'Argon2Params', importKey: null, getKeyLength: null };
 const KEM = { encapsulate: null, decapsulate: null, generateKey: null, importKey: null, exportKey: null };
+const PQSIG = { sign: 'ContextParams', verify: 'ContextParams', generateKey: null, importKey: null, exportKey: null };
 const KMAC = { sign: 'KmacParams', verify: 'KmacParams', generateKey: 'KmacKeyGenParams', importKey: 'KmacImportParams', exportKey: null, getKeyLength: 'KmacImportParams' };
 
 function ops(base, own) { return Object.assign({}, base, own) }
@@ -166,6 +168,9 @@ const ALGORITHMS = [
 	['ML-KEM-512', KEM, mlKem],
 	['ML-KEM-768', KEM, mlKem],
 	['ML-KEM-1024', KEM, mlKem],
+	['ML-DSA-44', PQSIG, mlDsa],
+	['ML-DSA-65', PQSIG, mlDsa],
+	['ML-DSA-87', PQSIG, mlDsa],
 ];
 
 // Hash functions for the algorithms built on them, by the normalized name:
