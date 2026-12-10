@@ -18,6 +18,9 @@ import * as aesCbc from './crypto/subtle/aes-cbc.js';
 import * as aesCtr from './crypto/subtle/aes-ctr.js';
 import * as aesGcm from './crypto/subtle/aes-gcm.js';
 import * as rsaOaep from './crypto/subtle/rsa-oaep.js';
+import * as sha1 from './crypto/subtle/sha-1.js';
+import * as sha256 from './crypto/subtle/sha-256.js';
+import * as sha512 from './crypto/subtle/sha-512.js';
 
 // classes: only for compatibility (instanceof, illegal constructors)
 
@@ -103,10 +106,10 @@ const ALGORITHMS = [
 	['AES-GCM', ops(AES, { encrypt: 'AesGcmParams', decrypt: 'AesGcmParams' }), aesGcm],
 	['AES-KW', ops(AES, { wrapKey: null, unwrapKey: null }), {}],
 	['HMAC', { sign: null, verify: null, generateKey: 'HmacKeyGenParams', importKey: 'HmacImportParams', exportKey: null, getKeyLength: 'HmacImportParams' }, {}],
-	['SHA-1', { digest: null }, {}],
-	['SHA-256', { digest: null }, {}],
-	['SHA-384', { digest: null }, {}],
-	['SHA-512', { digest: null }, {}],
+	['SHA-1', { digest: null }, sha1],
+	['SHA-256', { digest: null }, sha256],
+	['SHA-384', { digest: null }, sha512],
+	['SHA-512', { digest: null }, sha512],
 	['HKDF', ops(KDF, { deriveBits: 'HkdfParams' }), {}],
 	['PBKDF2', ops(KDF, { deriveBits: 'Pbkdf2Params' }), {}],
 ];
