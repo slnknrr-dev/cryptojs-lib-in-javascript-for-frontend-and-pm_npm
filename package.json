@@ -1,0 +1,46 @@
+{
+  "name": "@slnknrr/crypto-lib.js",
+  "version": "0.1.0",
+  "description": "Web Crypto API without HTTPS: getRandomValues, randomUUID and the whole crypto.subtle, with the sync/async model of the original. No dependencies.",
+  "license": "MIT",
+  "author": "Yury Slinkin <slnknrr.dev@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm.git"
+  },
+  "keywords": [
+    "webcrypto",
+    "web-crypto",
+    "subtle",
+    "crypto",
+    "polyfill",
+    "http",
+    "aes",
+    "rsa",
+    "ecdsa",
+    "ecdh",
+    "ed25519",
+    "x25519",
+    "hmac",
+    "hkdf",
+    "pbkdf2",
+    "sha256"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./es6": "./.es6/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "crypto/",
+    ".es6/"
+  ],
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

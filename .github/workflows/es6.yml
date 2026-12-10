@@ -1,0 +1,36 @@
+name: es6
+
+# Builds .es6/index.js (one ES2015 module) from the sources and commits it when it changed.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '.es6/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: es6
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Build, check ES2015 built-ins, smoke test
+        run: node build.mjs
+      - name: Commit .es6/index.js
+        run: |
+          git add .es6/index.js
+          if git diff --cached --quiet; then echo ".es6/index.js is up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Build .es6/index.js"
+          git push
