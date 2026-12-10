@@ -45,6 +45,7 @@ import * as argon2 from './crypto/subtle/argon2.js';
 import * as mlKem from './crypto/subtle/ml-kem.js';
 import * as mlDsa from './crypto/subtle/ml-dsa.js';
 import * as slhDsa from './crypto/subtle/slh-dsa.js';
+import * as hybridKem from './crypto/subtle/hybrid-kem.js';
 
 // classes: only for compatibility (instanceof, illegal constructors)
 
@@ -169,6 +170,9 @@ const ALGORITHMS = [
 	['ML-KEM-512', KEM, mlKem],
 	['ML-KEM-768', KEM, mlKem],
 	['ML-KEM-1024', KEM, mlKem],
+	['MLKEM768-P256', KEM, hybridKem],
+	['MLKEM768-X25519', KEM, hybridKem],
+	['MLKEM1024-P384', KEM, hybridKem],
 	['ML-DSA-44', PQSIG, mlDsa],
 	['ML-DSA-65', PQSIG, mlDsa],
 	['ML-DSA-87', PQSIG, mlDsa],

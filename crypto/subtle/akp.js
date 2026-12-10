@@ -1,5 +1,5 @@
 // Key operations of the algorithms with JWK key type AKP (RFC 9964): ML-KEM, ML-DSA, SLH-DSA.
-// Formats: spki, pkcs8, raw-public, raw-seed (ML-KEM, ML-DSA) or raw-private (SLH-DSA), jwk.
+// Formats: spki, pkcs8 (not for the hybrid KEMs), raw-public, raw-seed (ML-KEM, ML-DSA, hybrids) or raw-private (SLH-DSA), jwk.
 // Key material: { pub } for a public key; { pub, priv, expanded } for a private one, where priv is
 // the seed (or the SLH-DSA private key) and expanded whatever the algorithm signs or decapsulates with.
 import { createKey, allow, error, publicKey, KEY } from '../../index.js';
@@ -8,7 +8,8 @@ import * as der from './der.js';
 import { b64u, unb64u, check } from './jwk.js';
 
 // o: { name, oid, use ('enc' | 'sig'), pub, priv (usages), seeded (ML-*: PKCS#8 holds the seed),
-//      privateLength, publicLength, fromPrivate(priv) → { pub, expanded }, generate() → priv (optional) }
+//      privateLength, publicLength, fromPrivate(priv) → { pub, expanded }, generate() → priv (optional),
+//      noDer: no spki / pkcs8 }
 // Returns { generateKey, getPublicKey, importKey, exportKey }.
 export function akpKeys(o) {
 	const name = o.name, algorithm = () => ({ name: name });
@@ -63,6 +64,7 @@ export function akpKeys(o) {
 		},
 		importKey(format, data, alg, extractable, usages) {
 			let k, type = 'public';
+			if (o.noDer && (format === 'spki' || format === 'pkcs8')) throw error('NotSupportedError', name + ': format ' + format + ' is not supported');
 			if (format === 'spki') {
 				allow(usages, o.pub);
 				const top = der.children(data, der.root(data, 0x30));
@@ -102,6 +104,7 @@ export function akpKeys(o) {
 			const k = key[KEY];
 			const only = t => { if (key.type !== t) throw error('InvalidAccessError', name + ': only a ' + t + ' key exports as ' + format); };
 			const algId = () => der.seq(der.oid(o.oid));
+			if (o.noDer && (format === 'spki' || format === 'pkcs8')) throw error('NotSupportedError', name + ': format ' + format + ' is not supported');
 			if (format === 'spki') { only('public'); return der.seq(algId(), der.bits(k.pub)); }
 			if (format === 'pkcs8') {
 				only('private');
