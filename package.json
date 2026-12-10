@@ -1,7 +1,7 @@
 {
   "name": "@slnknrr/crypto-lib.js",
-  "version": "0.1.0",
-  "description": "Web Crypto API without HTTPS: getRandomValues, randomUUID and the whole crypto.subtle, with the sync/async model of the original. No dependencies.",
+  "version": "0.2.0",
+  "description": "Web Crypto API without HTTPS: getRandomValues, randomUUID and the whole crypto.subtle, with the post-quantum algorithms of the Modern Algorithms draft (ML-KEM, ML-DSA, SLH-DSA) and the sync/async model of the original. No dependencies.",
   "license": "MIT",
   "author": "Yury Slinkin <slnknrr.dev@gmail.com>",
   "repository": {
@@ -24,7 +24,16 @@
     "hmac",
     "hkdf",
     "pbkdf2",
-    "sha256"
+    "sha256",
+    "post-quantum",
+    "ml-kem",
+    "ml-dsa",
+    "slh-dsa",
+    "sha3",
+    "kmac",
+    "chacha20-poly1305",
+    "aes-ocb",
+    "argon2"
   ],
   "type": "module",
   "exports": {

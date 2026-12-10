@@ -1,11 +1,11 @@
 # crypto-lib.js
 
-The Web Crypto API for pages without HTTPS.
+The Web Crypto API for pages without HTTPS, including the post-quantum algorithms of the "Modern Algorithms" draft.
 
 Browsers expose `crypto.subtle` and `crypto.randomUUID()` only in secure contexts. A page served over plain `http://` (a device on a local network, an intranet tool, a legacy setup) gets `undefined`. This library is the same API in plain JavaScript:
 
-- **The same sync/async model as the original.** `getRandomValues` and `randomUUID` are synchronous. Every `subtle` method returns a promise, and every error rejects it, never throws.
-- **The same algorithms, parameters, key formats and error names.** It was checked call by call against a native implementation: about 3,600 comparisons of outputs, keys and errors.
+- **The same sync/async model as the original.** `getRandomValues`, `randomUUID` and `SubtleCrypto.supports` are synchronous. Every `subtle` method returns a promise, and every error rejects it, never throws.
+- **The same algorithms, parameters, key formats and error names.** It was checked call by call against a native implementation and the published test vectors: about 7,000 comparisons of outputs, keys and errors.
 - **Similar objects are accepted.** Wherever the original wants a `BufferSource` or a `Uint8Array`, any array-like of bytes works: `iv: [0, 0, 0, …]`, `digest('SHA-256', [0x61, 0x62, 0x63])`.
 - **No dependencies, no classes beyond the ones needed for compatibility.** Each algorithm is one file of plain functions.
 
@@ -26,11 +26,23 @@ const opened = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, sealed)
 crypto.randomUUID(); // 'f0b0c7c2-…'
 ```
 
+A post-quantum key exchange, with the methods of the "Modern Algorithms" draft:
+
+```js
+const { publicKey, privateKey } = await crypto.subtle.generateKey('ML-KEM-768', false, ['encapsulateKey', 'decapsulateKey']);
+
+// the sender: a fresh AES key and the ciphertext that carries it
+const { ciphertext, sharedKey } = await crypto.subtle.encapsulateKey('ML-KEM-768', publicKey, 'AES-GCM', false, ['encrypt']);
+
+// the receiver: the same AES key from the ciphertext
+const received = await crypto.subtle.decapsulateKey('ML-KEM-768', privateKey, ciphertext, 'AES-GCM', false, ['decrypt']);
+```
+
 In a browser, straight from jsDelivr, as one ES2015 module:
 
 ```html
 <script type="module">
-  import { crypto } from 'https://cdn.jsdelivr.net/npm/@slnknrr/crypto-lib.js@0.1.0/.es6/index.js';
+  import { crypto } from 'https://cdn.jsdelivr.net/npm/@slnknrr/crypto-lib.js@0.2.0/.es6/index.js';
 
   const digest = await crypto.subtle.digest('SHA-256', [0x61, 0x62, 0x63]);
 </script>
@@ -48,6 +60,8 @@ const webcrypto = globalThis.crypto && globalThis.crypto.subtle ? globalThis.cry
 
 ## What is covered
 
+The Web Cryptography API:
+
 | Algorithm | Operations | Key formats |
 |---|---|---|
 | RSASSA-PKCS1-v1_5, RSA-PSS | sign, verify, generateKey | spki, pkcs8, jwk |
@@ -64,46 +78,77 @@ const webcrypto = globalThis.crypto && globalThis.crypto.subtle ? globalThis.cry
 
 Plus `crypto.getRandomValues()` and `crypto.randomUUID()`.
 
-Not yet: the algorithms of the "Modern Algorithms in the Web Cryptography API" draft (ML-KEM, ML-DSA, `encapsulateKey`, `getPublicKey`, `supports`). They will follow once browsers ship them.
+The "Modern Algorithms in the Web Cryptography API" draft (WICG, October 2026):
+
+| Algorithm | Operations | Key formats |
+|---|---|---|
+| ML-KEM-512, ML-KEM-768, ML-KEM-1024 | encapsulateKey, encapsulateBits, decapsulateKey, decapsulateBits, generateKey | raw-public, raw-seed, spki, pkcs8, jwk |
+| MLKEM768-P256, MLKEM768-X25519, MLKEM1024-P384 | the same | raw-public, raw-seed, jwk |
+| ML-DSA-44, ML-DSA-65, ML-DSA-87 | sign, verify, generateKey | raw-public, raw-seed, spki, pkcs8, jwk |
+| SLH-DSA, all 12 parameter sets (SHA2 and SHAKE; 128, 192, 256; s and f) | sign, verify, generateKey | raw-public, raw-private, spki, pkcs8, jwk |
+| AES-OCB | encrypt, decrypt, wrapKey, unwrapKey, generateKey | raw-secret, jwk |
+| ChaCha20-Poly1305 | encrypt, decrypt, wrapKey, unwrapKey, generateKey | raw-secret, jwk |
+| KMAC128, KMAC256 | sign, verify, generateKey | raw-secret, jwk |
+| SHA3-256, SHA3-384, SHA3-512, cSHAKE128, cSHAKE256, TurboSHAKE128, TurboSHAKE256, KT128, KT256 | digest | |
+| Argon2d, Argon2i, Argon2id | deriveBits, deriveKey | raw-secret |
+
+With the draft's methods `getPublicKey()` (for every asymmetric algorithm, the old ones too) and the static `SubtleCrypto.supports()`, and its key formats: `raw-secret` and `raw-public` also work for the algorithms that know `raw`.
 
 ## Where it differs from the native API
 
 Read this before you use it for anything that matters.
 
-- **Randomness.** `getRandomValues`, key generation, IVs and salts come from a 64-bit linear congruential generator, not from a cryptographically secure source. Its state is seeded once from the best entropy at hand: a native `crypto.getRandomValues` (it works without HTTPS too), `Math.random`, the clock. The output is predictable to anyone who learns the state. The state is shared by every copy of the library on the page, under `Symbol.for('@slnknrr/crypto-lib.js/lcg')`.
+- **Randomness.** `getRandomValues`, key generation, IVs, salts and the randomness of hedged signatures come from a 64-bit linear congruential generator, not from a cryptographically secure source. Its state is seeded once from the best entropy at hand: a native `crypto.getRandomValues` (it works without HTTPS too), `Math.random`, the clock. The output is predictable to anyone who learns the state. The state is shared by every copy of the library on the page, under `Symbol.for('@slnknrr/crypto-lib.js/lcg')`.
 - **ECDSA nonces are deterministic** (RFC 6979). Signatures do not depend on the generator above. They are ordinary ECDSA signatures, and every verifier accepts them.
 - **Key material lives in the key object**, under `Symbol.for('@slnknrr/crypto-lib.js/key')`. Any object of the same shape `{ type, extractable, algorithm, usages, [key] }` works as a key. `extractable: false` is honoured by `exportKey` and `wrapKey`, but the bytes are readable by code on the page.
-- **Not constant-time.** Big-number, AES-table and curve operations take time that depends on the data.
-- **Where engines disagree, the specification wins.** For example, exporting a private key as `spki` or `raw` rejects with `InvalidAccessError`, a DER key with trailing bytes rejects with `DataError`, and JWK base64url is checked strictly.
+- **Not constant-time.** Big-number, AES-table, curve and lattice operations take time that depends on the data.
+- **Where engines disagree, the specification wins.** For example:
+  - exporting a key as a format of the other key type rejects with `InvalidAccessError`;
+  - a DER key with trailing bytes rejects with `DataError`;
+  - JWK base64url is checked strictly;
+  - an ML-KEM public key is checked in `encapsulate`, not in `importKey`;
+  - KMAC and Argon2 accept keys and nonces of any length, including the short ones some engines refuse;
+  - `raw-secret` is an alias only for secret keys and `raw-public` only for public keys.
+- **`SubtleCrypto.supports()`** checks the parameters as the operation would and answers `false` where the operation would fail here. Without a second algorithm, `wrapKey` and `unwrapKey` fall back to `encrypt` and `decrypt`, as the draft says.
 - **Limits.**
   - AES-GCM accepts any non-empty IV.
   - RSA modulus length is 512 to 16384 bits; the public exponent is any odd number from 3 up.
-  - HMAC key lengths must be whole bytes.
+  - HMAC keys, KMAC keys and the outputs of cSHAKE and KMAC must be whole bytes.
   - Multi-prime RSA keys are not supported.
+  - The ML-KEM and ML-DSA PKCS#8 formats "seed" and "both" are read, "expandedKey" is not; export writes "seed".
 - **Extra input.** `getRandomValues` also fills plain arrays and `{ length }` objects, one byte (0 to 255) per element.
 
 Speed on a desktop (Node.js 24):
 
 | Operation | Speed |
 |---|---|
-| SHA-256 | 52 MiB/s |
+| SHA-256 | 67 MiB/s |
+| SHA3-256 | 72 MiB/s |
 | AES-128-CTR | 109 MiB/s |
+| AES-128-OCB | 75 MiB/s |
 | AES-128-GCM | 12 MiB/s |
+| ChaCha20-Poly1305 | 22 MiB/s |
 | PBKDF2-SHA-256, 100,000 iterations | 250 ms |
+| Argon2id, 19 MiB, 2 passes | 235 ms |
 | RSA-2048 sign | 50 ms |
 | RSA-2048 key generation | about 2 s |
 | ECDSA P-256 sign | 8 ms |
 | Ed25519 sign | 5 ms |
+| ML-KEM-768 encapsulate / decapsulate | 0.5 ms / 0.3 ms |
+| ML-DSA-65 sign / verify | 10 ms / 1.4 ms |
+| SLH-DSA-SHA2-128f sign | 170 ms |
+| SLH-DSA-SHA2-128s sign | 3.4 s |
 
 ## Files
 
 ```
 index.js                 crypto, SubtleCrypto, CryptoKey; algorithm table, parameter checks, errors
 crypto/.getrandomvalues.js, .randomuuid.js, lcg.js
-crypto/subtle/.<method>.js   the 12 subtle methods: encrypt, decrypt, sign, verify, digest, generateKey,
-                             deriveKey, deriveBits, importKey, exportKey, wrapKey, unwrapKey
+crypto/subtle/.<method>.js   the 17 subtle methods: encrypt, decrypt, sign, verify, digest, generateKey,
+                             deriveKey, deriveBits, importKey, exportKey, wrapKey, unwrapKey, encapsulateKey,
+                             encapsulateBits, decapsulateKey, decapsulateBits, getPublicKey; and supports
 crypto/subtle/<algorithm>.js one file per algorithm, named as in the specification
-crypto/subtle/bn.js, der.js, jwk.js, aes.js, rsa.js, ec.js   shared primitives
+crypto/subtle/bn.js, der.js, jwk.js, akp.js, aes.js, rsa.js, ec.js, keccak.js   shared primitives
 .es6/index.js            everything above as one ES2015 module, built by CI
 ```
 
