@@ -19,6 +19,8 @@ import * as aesCtr from './crypto/subtle/aes-ctr.js';
 import * as aesGcm from './crypto/subtle/aes-gcm.js';
 import * as aesKw from './crypto/subtle/aes-kw.js';
 import * as rsaOaep from './crypto/subtle/rsa-oaep.js';
+import * as rsaPss from './crypto/subtle/rsa-pss.js';
+import * as rsaPkcs1 from './crypto/subtle/rsassa-pkcs1-v1_5.js';
 import * as sha1 from './crypto/subtle/sha-1.js';
 import * as sha256 from './crypto/subtle/sha-256.js';
 import * as sha512 from './crypto/subtle/sha-512.js';
@@ -98,8 +100,8 @@ const KDF = { importKey: null, getKeyLength: null };
 function ops(base, own) { return Object.assign({}, base, own) }
 
 const ALGORITHMS = [
-	['RSASSA-PKCS1-v1_5', ops(RSA, { sign: null, verify: null }), {}],
-	['RSA-PSS', ops(RSA, { sign: 'RsaPssParams', verify: 'RsaPssParams' }), {}],
+	['RSASSA-PKCS1-v1_5', ops(RSA, { sign: null, verify: null }), rsaPkcs1],
+	['RSA-PSS', ops(RSA, { sign: 'RsaPssParams', verify: 'RsaPssParams' }), rsaPss],
 	['RSA-OAEP', ops(RSA, { encrypt: 'RsaOaepParams', decrypt: 'RsaOaepParams' }), rsaOaep],
 	['ECDSA', ops(EC, { sign: 'EcdsaParams', verify: 'EcdsaParams' }), {}],
 	['ECDH', ops(EC, { deriveBits: 'EcdhKeyDeriveParams' }), {}],
