@@ -21,6 +21,9 @@ import * as rsaOaep from './crypto/subtle/rsa-oaep.js';
 import * as sha1 from './crypto/subtle/sha-1.js';
 import * as sha256 from './crypto/subtle/sha-256.js';
 import * as sha512 from './crypto/subtle/sha-512.js';
+import * as hmac from './crypto/subtle/hmac.js';
+import * as hkdf from './crypto/subtle/hkdf.js';
+import * as pbkdf2 from './crypto/subtle/pbkdf2.js';
 
 // classes: only for compatibility (instanceof, illegal constructors)
 
@@ -105,14 +108,27 @@ const ALGORITHMS = [
 	['AES-CBC', ops(AES, { encrypt: 'AesCbcParams', decrypt: 'AesCbcParams' }), aesCbc],
 	['AES-GCM', ops(AES, { encrypt: 'AesGcmParams', decrypt: 'AesGcmParams' }), aesGcm],
 	['AES-KW', ops(AES, { wrapKey: null, unwrapKey: null }), {}],
-	['HMAC', { sign: null, verify: null, generateKey: 'HmacKeyGenParams', importKey: 'HmacImportParams', exportKey: null, getKeyLength: 'HmacImportParams' }, {}],
+	['HMAC', { sign: null, verify: null, generateKey: 'HmacKeyGenParams', importKey: 'HmacImportParams', exportKey: null, getKeyLength: 'HmacImportParams' }, hmac],
 	['SHA-1', { digest: null }, sha1],
 	['SHA-256', { digest: null }, sha256],
 	['SHA-384', { digest: null }, sha512],
 	['SHA-512', { digest: null }, sha512],
-	['HKDF', ops(KDF, { deriveBits: 'HkdfParams' }), {}],
-	['PBKDF2', ops(KDF, { deriveBits: 'Pbkdf2Params' }), {}],
+	['HKDF', ops(KDF, { deriveBits: 'HkdfParams' }), hkdf],
+	['PBKDF2', ops(KDF, { deriveBits: 'Pbkdf2Params' }), pbkdf2],
 ];
+
+// Hash functions for the algorithms built on them, by the normalized name:
+// { f: bytes → Uint8Array, block: block size in bytes, size: output size in bytes }.
+const HASHES = {
+	'SHA-1': { f: sha1.sha1, block: 64, size: 20 },
+	'SHA-256': { f: sha256.sha256, block: 64, size: 32 },
+	'SHA-384': { f: sha512.sha384, block: 128, size: 48 },
+	'SHA-512': { f: sha512.sha512, block: 128, size: 64 },
+};
+
+export function hash(name) {
+	return HASHES[name];
+}
 
 // Members of each dictionary, in the order WebIDL reads them (lexicographic).
 // [member, type, required]
