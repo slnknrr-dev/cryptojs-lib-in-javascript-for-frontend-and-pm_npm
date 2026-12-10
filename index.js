@@ -21,6 +21,10 @@ import * as aesKw from './crypto/subtle/aes-kw.js';
 import * as rsaOaep from './crypto/subtle/rsa-oaep.js';
 import * as rsaPss from './crypto/subtle/rsa-pss.js';
 import * as rsaPkcs1 from './crypto/subtle/rsassa-pkcs1-v1_5.js';
+import * as ecdsa from './crypto/subtle/ecdsa.js';
+import * as ecdh from './crypto/subtle/ecdh.js';
+import * as ed25519 from './crypto/subtle/ed25519.js';
+import * as x25519 from './crypto/subtle/x25519.js';
 import * as sha1 from './crypto/subtle/sha-1.js';
 import * as sha256 from './crypto/subtle/sha-256.js';
 import * as sha512 from './crypto/subtle/sha-512.js';
@@ -103,10 +107,10 @@ const ALGORITHMS = [
 	['RSASSA-PKCS1-v1_5', ops(RSA, { sign: null, verify: null }), rsaPkcs1],
 	['RSA-PSS', ops(RSA, { sign: 'RsaPssParams', verify: 'RsaPssParams' }), rsaPss],
 	['RSA-OAEP', ops(RSA, { encrypt: 'RsaOaepParams', decrypt: 'RsaOaepParams' }), rsaOaep],
-	['ECDSA', ops(EC, { sign: 'EcdsaParams', verify: 'EcdsaParams' }), {}],
-	['ECDH', ops(EC, { deriveBits: 'EcdhKeyDeriveParams' }), {}],
-	['Ed25519', ops(OKP, { sign: null, verify: null }), {}],
-	['X25519', ops(OKP, { deriveBits: 'EcdhKeyDeriveParams' }), {}],
+	['ECDSA', ops(EC, { sign: 'EcdsaParams', verify: 'EcdsaParams' }), ecdsa],
+	['ECDH', ops(EC, { deriveBits: 'EcdhKeyDeriveParams' }), ecdh],
+	['Ed25519', ops(OKP, { sign: null, verify: null }), ed25519],
+	['X25519', ops(OKP, { deriveBits: 'EcdhKeyDeriveParams' }), x25519],
 	['AES-CTR', ops(AES, { encrypt: 'AesCtrParams', decrypt: 'AesCtrParams' }), aesCtr],
 	['AES-CBC', ops(AES, { encrypt: 'AesCbcParams', decrypt: 'AesCbcParams' }), aesCbc],
 	['AES-GCM', ops(AES, { encrypt: 'AesGcmParams', decrypt: 'AesGcmParams' }), aesGcm],
