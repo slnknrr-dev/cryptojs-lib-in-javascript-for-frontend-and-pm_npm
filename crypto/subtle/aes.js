@@ -102,8 +102,9 @@ export function decryptBlock(ks, src, si, dst, di) {
 }
 
 // Key operations of one AES mode. name: 'AES-GCM'…, mode: 'GCM'… (the JWK alg suffix),
-// usages: the usages the mode allows. Returns { generateKey, importKey, exportKey, getKeyLength }.
-export function keys(name, mode, usages) {
+// usages: the usages the mode allows, raw: the name of the raw format ('raw-secret' for AES-OCB). Returns { generateKey, importKey, exportKey, getKeyLength }.
+export function keys(name, mode, usages, raw) {
+	raw = raw || 'raw';
 	function length(bits, err) {
 		if (bits !== 128 && bits !== 192 && bits !== 256) throw error(err, 'AES key length must be 128, 192 or 256 bits');
 		return bits;
@@ -123,13 +124,13 @@ export function keys(name, mode, usages) {
 				length(k.length * 8, 'DataError');
 				if (data.alg !== undefined && data.alg !== 'A' + k.length * 8 + mode) throw error('DataError', 'JWK member alg does not match the algorithm');
 				data = k;
-			} else if (format !== 'raw') throw error('NotSupportedError', name + ': format ' + format + ' is not supported');
+			} else if (format !== raw) throw error('NotSupportedError', name + ': format ' + format + ' is not supported');
 			const bits = length(data.length * 8, 'DataError');
 			return createKey('secret', extractable, { name: name, length: bits }, list, data);
 		},
 		exportKey(format, key) {
 			const k = key[KEY];
-			if (format === 'raw') return Uint8Array.from(k);
+			if (format === raw) return Uint8Array.from(k);
 			if (format === 'jwk') {
 				return { kty: 'oct', k: b64u(k), alg: 'A' + k.length * 8 + mode, key_ops: Array.from(key.usages), ext: key.extractable };
 			}

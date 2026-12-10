@@ -39,6 +39,9 @@ import * as hkdf from './crypto/subtle/hkdf.js';
 import * as pbkdf2 from './crypto/subtle/pbkdf2.js';
 import * as keccak from './crypto/subtle/keccak.js';
 import * as kmac from './crypto/subtle/kmac.js';
+import * as aesOcb from './crypto/subtle/aes-ocb.js';
+import * as chacha from './crypto/subtle/chacha20-poly1305.js';
+import * as argon2 from './crypto/subtle/argon2.js';
 
 // classes: only for compatibility (instanceof, illegal constructors)
 
@@ -116,6 +119,7 @@ const AES = { generateKey: 'AesKeyGenParams', importKey: null, exportKey: null, 
 const EC = { generateKey: 'EcKeyGenParams', importKey: 'EcKeyImportParams', exportKey: null };
 const OKP = { generateKey: null, importKey: null, exportKey: null };
 const KDF = { importKey: null, getKeyLength: null };
+const ARGON2 = { deriveBits: 'Argon2Params', importKey: null, getKeyLength: null };
 const KMAC = { sign: 'KmacParams', verify: 'KmacParams', generateKey: 'KmacKeyGenParams', importKey: 'KmacImportParams', exportKey: null, getKeyLength: 'KmacImportParams' };
 
 function ops(base, own) { return Object.assign({}, base, own) }
@@ -152,6 +156,11 @@ const ALGORITHMS = [
 	['KT256', { digest: 'KangarooTwelveParams' }, keccak],
 	['KMAC128', KMAC, kmac],
 	['KMAC256', KMAC, kmac],
+	['AES-OCB', ops(AES, { encrypt: 'AeadParams', decrypt: 'AeadParams' }), aesOcb],
+	['ChaCha20-Poly1305', { encrypt: 'AeadParams', decrypt: 'AeadParams', generateKey: null, importKey: null, exportKey: null, getKeyLength: null }, chacha],
+	['Argon2d', ARGON2, argon2],
+	['Argon2i', ARGON2, argon2],
+	['Argon2id', ARGON2, argon2],
 ];
 
 // Hash functions for the algorithms built on them, by the normalized name:
