@@ -1,10 +1,72 @@
 import { getRandomValues } from './crypto/.getrandomvalues.js';
 import { randomUUID } from './crypto/.randomuuid.js';
 
+import { encrypt } from './crypto/subtle/.encrypt.js';
+import { decrypt } from './crypto/subtle/.decrypt.js';
+import { sign } from './crypto/subtle/.sign.js';
+import { verify } from './crypto/subtle/.verify.js';
+import { digest } from './crypto/subtle/.digest.js';
+import { generateKey } from './crypto/subtle/.generatekey.js';
+import { deriveKey } from './crypto/subtle/.derivekey.js';
+import { deriveBits } from './crypto/subtle/.derivebits.js';
+import { importKey } from './crypto/subtle/.importkey.js';
+import { exportKey } from './crypto/subtle/.exportkey.js';
+import { wrapKey } from './crypto/subtle/.wrapkey.js';
+import { unwrapKey } from './crypto/subtle/.unwrapkey.js';
+
+import * as aesCbc from './crypto/subtle/aes-cbc.js';
+import * as aesCtr from './crypto/subtle/aes-ctr.js';
+import * as aesGcm from './crypto/subtle/aes-gcm.js';
+import * as rsaOaep from './crypto/subtle/rsa-oaep.js';
+
+// classes: only for compatibility (instanceof, illegal constructors)
+
+const TOKEN = {};
+
+export class SubtleCrypto {
+	constructor(t) { if (t !== TOKEN) throw new TypeError('Illegal constructor'); }
+	encrypt(...args) { return encrypt(...args) }
+	decrypt(...args) { return decrypt(...args) }
+	sign(...args) { return sign(...args) }
+	verify(...args) { return verify(...args) }
+	digest(...args) { return digest(...args) }
+	generateKey(...args) { return generateKey(...args) }
+	deriveKey(...args) { return deriveKey(...args) }
+	deriveBits(...args) { return deriveBits(...args) }
+	importKey(...args) { return importKey(...args) }
+	exportKey(...args) { return exportKey(...args) }
+	wrapKey(...args) { return wrapKey(...args) }
+	unwrapKey(...args) { return unwrapKey(...args) }
+}
+
+const subtle = new SubtleCrypto(TOKEN);
+
 export class crypto {
+	static get subtle() { return subtle }
 	static randomUUID(...args) { return randomUUID(...args) }
 	static getRandomValues(...args) { return getRandomValues(...args) }
 }
+
+// A key is any object { type, extractable, algorithm, usages } with the key material
+// under KEY. CryptoKey instances come from createKey(); similar objects are accepted too.
+export const KEY = Symbol.for('@slnknrr/crypto-lib.js/key');
+
+export class CryptoKey {
+	constructor(t) { if (t !== TOKEN) throw new TypeError('Illegal constructor'); }
+}
+
+// type: 'secret' | 'public' | 'private'; material: whatever the algorithm module keeps.
+export function createKey(type, extractable, algorithm, usages, material) {
+	const k = new CryptoKey(TOKEN);
+	k.type = type;
+	k.extractable = !!extractable;
+	k.algorithm = algorithm;
+	k.usages = usages;
+	k[KEY] = material;
+	return k;
+}
+
+// errors
 
 // A DOMException with the given name; an Error with that name where DOMException is missing.
 export function error(name, message) {
@@ -12,4 +74,200 @@ export function error(name, message) {
 	const e = new Error(message);
 	e.name = name;
 	return e;
+}
+
+// algorithms
+//
+// Per algorithm: the operations it supports and the parameter dictionary of each
+// (null: plain { name }), as in the specification. impl: the module, or {} until written.
+// An operation listed here but missing in impl rejects with NotSupportedError.
+
+const RSA = { generateKey: 'RsaHashedKeyGenParams', importKey: 'RsaHashedImportParams', exportKey: null };
+const AES = { generateKey: 'AesKeyGenParams', importKey: null, exportKey: null, getKeyLength: 'AesDerivedKeyParams' };
+const EC = { generateKey: 'EcKeyGenParams', importKey: 'EcKeyImportParams', exportKey: null };
+const OKP = { generateKey: null, importKey: null, exportKey: null };
+const KDF = { importKey: null, getKeyLength: null };
+
+function ops(base, own) { return Object.assign({}, base, own) }
+
+const ALGORITHMS = [
+	['RSASSA-PKCS1-v1_5', ops(RSA, { sign: null, verify: null }), {}],
+	['RSA-PSS', ops(RSA, { sign: 'RsaPssParams', verify: 'RsaPssParams' }), {}],
+	['RSA-OAEP', ops(RSA, { encrypt: 'RsaOaepParams', decrypt: 'RsaOaepParams' }), rsaOaep],
+	['ECDSA', ops(EC, { sign: 'EcdsaParams', verify: 'EcdsaParams' }), {}],
+	['ECDH', ops(EC, { deriveBits: 'EcdhKeyDeriveParams' }), {}],
+	['Ed25519', ops(OKP, { sign: null, verify: null }), {}],
+	['X25519', ops(OKP, { deriveBits: 'EcdhKeyDeriveParams' }), {}],
+	['AES-CTR', ops(AES, { encrypt: 'AesCtrParams', decrypt: 'AesCtrParams' }), aesCtr],
+	['AES-CBC', ops(AES, { encrypt: 'AesCbcParams', decrypt: 'AesCbcParams' }), aesCbc],
+	['AES-GCM', ops(AES, { encrypt: 'AesGcmParams', decrypt: 'AesGcmParams' }), aesGcm],
+	['AES-KW', ops(AES, { wrapKey: null, unwrapKey: null }), {}],
+	['HMAC', { sign: null, verify: null, generateKey: 'HmacKeyGenParams', importKey: 'HmacImportParams', exportKey: null, getKeyLength: 'HmacImportParams' }, {}],
+	['SHA-1', { digest: null }, {}],
+	['SHA-256', { digest: null }, {}],
+	['SHA-384', { digest: null }, {}],
+	['SHA-512', { digest: null }, {}],
+	['HKDF', ops(KDF, { deriveBits: 'HkdfParams' }), {}],
+	['PBKDF2', ops(KDF, { deriveBits: 'Pbkdf2Params' }), {}],
+];
+
+// Members of each dictionary, in the order WebIDL reads them (lexicographic).
+// [member, type, required]
+const DICTIONARIES = {
+	RsaHashedKeyGenParams: [['hash', 'hash', 1], ['modulusLength', 'ulong', 1], ['publicExponent', 'bytes', 1]],
+	RsaHashedImportParams: [['hash', 'hash', 1]],
+	RsaPssParams: [['saltLength', 'ulong', 1]],
+	RsaOaepParams: [['label', 'bytes', 0]],
+	EcdsaParams: [['hash', 'hash', 1]],
+	EcKeyGenParams: [['namedCurve', 'string', 1]],
+	EcKeyImportParams: [['namedCurve', 'string', 1]],
+	EcdhKeyDeriveParams: [['public', 'key', 1]],
+	AesCtrParams: [['counter', 'bytes', 1], ['length', 'octet', 1]],
+	AesCbcParams: [['iv', 'bytes', 1]],
+	AesGcmParams: [['additionalData', 'bytes', 0], ['iv', 'bytes', 1], ['tagLength', 'octet', 0]],
+	AesKeyGenParams: [['length', 'ushort', 1]],
+	AesDerivedKeyParams: [['length', 'ushort', 1]],
+	HmacKeyGenParams: [['hash', 'hash', 1], ['length', 'ulong', 0]],
+	HmacImportParams: [['hash', 'hash', 1], ['length', 'ulong', 0]],
+	HkdfParams: [['hash', 'hash', 1], ['info', 'bytes', 1], ['salt', 'bytes', 1]],
+	Pbkdf2Params: [['hash', 'hash', 1], ['iterations', 'ulong', 1], ['salt', 'bytes', 1]],
+};
+
+// Lookup by the name in ASCII upper case: names match case-insensitively, ASCII only.
+const BY_NAME = {};
+for (const a of ALGORITHMS) BY_NAME[upper(a[0])] = { name: a[0], ops: a[1], impl: a[2] };
+
+function upper(s) {
+	return s.replace(/[a-z]+/g, m => m.toUpperCase());
+}
+
+// Normalize an algorithm for an operation: a string or { name, ...params }
+// becomes a fresh plain object with the registered name and converted members.
+// Unknown name for the operation → NotSupportedError; a bad member → TypeError.
+export function normalize(alg, op) {
+	// AlgorithmIdentifier is (object or DOMString): anything but an object becomes a string name
+	if (alg === null || typeof alg !== 'object' && typeof alg !== 'function') alg = { name: '' + alg };
+	if (alg.name === undefined) throw new TypeError("Algorithm: required member name is undefined");
+	const a = BY_NAME[upper(String(alg.name))];
+	if (!a || a.ops[op] === undefined) throw error('NotSupportedError', 'Algorithm: unrecognized name');
+	const r = { name: a.name };
+	const dict = a.ops[op];
+	if (dict) for (const m of DICTIONARIES[dict]) {
+		const v = alg[m[0]];
+		if (v === undefined) {
+			if (m[2]) throw new TypeError(dict + ': required member ' + m[0] + ' is undefined');
+			continue;
+		}
+		r[m[0]] = convert(v, m[1], dict + '.' + m[0]);
+	}
+	return r;
+}
+
+function convert(v, type, where) {
+	switch (type) {
+		case 'ulong': return integer(v, 4294967296);
+		case 'ushort': return integer(v, 65536);
+		case 'octet': return integer(v, 256);
+		case 'string': return String(v);
+		case 'bytes': return bytes(v, where);
+		case 'hash': return normalize(v, 'digest');
+		case 'key': return asKey(v, where);
+	}
+}
+
+// WebIDL unsigned integer without [EnforceRange]: NaN and infinities → 0, truncated, mod 2^n.
+function integer(v, mod) {
+	let x = Number(v);
+	if (!isFinite(x)) return 0;
+	x = Math.trunc(x) % mod;
+	return x < 0 ? x + mod : x;
+}
+
+// bytes and buffers
+
+const toString = Object.prototype.toString;
+
+// A copy of the bytes of a BufferSource, or of any array-like of bytes, as a Uint8Array.
+export function bytes(v, where) {
+	if (v !== null && typeof v === 'object') {
+		if (ArrayBuffer.isView(v)) return new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice();
+		if (toString.call(v) === '[object ArrayBuffer]') return new Uint8Array(v.slice(0));
+		if (typeof v.length === 'number') return Uint8Array.from(v);
+	}
+	throw new TypeError((where || 'data') + ': not a BufferSource or an array-like');
+}
+
+// The ArrayBuffer a method resolves with, from a Uint8Array or an ArrayBuffer of a module.
+export function buffer(r) {
+	if (!ArrayBuffer.isView(r)) return r;
+	return r.byteOffset === 0 && r.byteLength === r.buffer.byteLength ? r.buffer : r.buffer.slice(r.byteOffset, r.byteOffset + r.byteLength);
+}
+
+// UTF-8, for JWK in wrapKey/unwrapKey. Annex B escape/unescape are ES5, TextEncoder is not ECMAScript.
+export function utf8(s) {
+	const b = unescape(encodeURIComponent(s)), r = new Uint8Array(b.length);
+	for (let i = 0; i < b.length; i++) r[i] = b.charCodeAt(i);
+	return r;
+}
+
+export function unutf8(b) {
+	let s = '';
+	for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+	return decodeURIComponent(escape(s));
+}
+
+// keys and usages
+
+export function asKey(k, where) {
+	if (k === null || typeof k !== 'object' || !(KEY in k) || !k.algorithm || typeof k.algorithm.name !== 'string' || !k.usages) {
+		throw new TypeError((where || 'key') + ": not of type 'CryptoKey'");
+	}
+	return k;
+}
+
+// The key must belong to the algorithm and allow the usage; InvalidAccessError otherwise.
+export function usable(k, alg, usage, where) {
+	asKey(k, where);
+	if (k.algorithm.name !== alg.name) throw error('InvalidAccessError', 'The requested operation is not valid for the provided key');
+	if (Array.prototype.indexOf.call(k.usages, usage) < 0) throw error('InvalidAccessError', 'key.usages does not permit this operation');
+	return k;
+}
+
+const USAGES = ['encrypt', 'decrypt', 'sign', 'verify', 'deriveKey', 'deriveBits', 'wrapKey', 'unwrapKey'];
+
+// keyUsages argument: each must be a KeyUsage (TypeError otherwise).
+// Result: no duplicates, in the canonical order above.
+export function usages(list) {
+	if (list === null || typeof list !== 'object' || typeof list.length !== 'number') {
+		throw new TypeError('keyUsages: not a sequence');
+	}
+	const seen = {};
+	for (let i = 0; i < list.length; i++) {
+		const u = String(list[i]);
+		if (USAGES.indexOf(u) < 0) throw new TypeError("keyUsages: '" + u + "' is not a valid KeyUsage");
+		seen[u] = 1;
+	}
+	return USAGES.filter(u => seen[u]);
+}
+
+// For algorithm modules: usages outside allowed → SyntaxError.
+export function allow(list, allowed) {
+	for (const u of list) if (allowed.indexOf(u) < 0) throw error('SyntaxError', "Cannot create a key using the specified key usages");
+}
+
+// A new secret or private key must have usages (SyntaxError otherwise).
+export function nonempty(result) {
+	const k = result && result.privateKey ? result.privateKey : result;
+	if ((k.type === 'secret' || k.type === 'private') && !k.usages.length) {
+		throw error('SyntaxError', 'Usages cannot be empty when creating a key');
+	}
+	return result;
+}
+
+// The function of the algorithm module for an operation, or NotSupportedError.
+export function implementation(name, op) {
+	const a = BY_NAME[upper(String(name))];
+	const f = a && a.ops[op] !== undefined && a.impl[op];
+	if (typeof f !== 'function') throw error('NotSupportedError', (a ? a.name : name) + ': ' + op + ' is not supported');
+	return f;
 }
