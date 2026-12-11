@@ -165,6 +165,8 @@ site.mjs                 builds them as single files, with .es6/index.js inside
 
 The sources use only ES2015 built-ins. `.es6/index.js` is rebuilt on every push by `.github/workflows/es6.yml` (`npm run build`). The build lowers the syntax to ES2015, rejects any newer built-in, and runs a smoke test on the result.
 
+Releases go to npm from `.github/workflows/npm.yml` when a version tag is pushed (`v0.2.0` for `"version": "0.2.0"`): the same build and smoke test, a check that only the published files are in the package, and an npm provenance statement.
+
 ## Demo and tools
 
 `DEMO.html` and `TOOLS.html` run on the library and check their results against the browser's own `crypto.subtle` where it has one. `.github/workflows/pages.yml` publishes them to GitHub Pages as `index.html` and `tools.html`, with a service worker that keeps both working without a network after the first visit.

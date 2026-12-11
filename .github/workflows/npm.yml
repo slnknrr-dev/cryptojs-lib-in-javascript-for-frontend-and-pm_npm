@@ -1,0 +1,48 @@
+name: npm
+
+# Publishes the package when a version tag is pushed: git tag v0.2.1 && git push origin v0.2.1.
+# No token: npm trusted publishing (GitHub OIDC), set up on npmjs.com for this repository and this file;
+# the package gets a provenance statement. The tag must match package.json, the build and its smoke test
+# run first, and the package may hold only the "files" allowlist and what npm always adds.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - name: The tag is the version of package.json
+        run: |
+          v="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$v" ]; then echo "tag $GITHUB_REF_NAME, package.json $v"; exit 1; fi
+      - name: Build .es6/index.js, check ES2015 built-ins, smoke test
+        run: node build.mjs
+      - name: Only the allowlisted files go into the package
+        run: |
+          npm pack --dry-run --json --ignore-scripts > pack.json
+          node -e "
+            const j = JSON.parse(require('fs').readFileSync('pack.json', 'utf8'));
+            const files = (Array.isArray(j) ? j[0] : Object.values(j)[0]).files.map(f => f.path);
+            const ok = p => /^(index\.js|package\.json|README\.md|LICENSE|crypto\/.+\.js|\.es6\/index\.js)$/.test(p);
+            const bad = files.filter(p => !ok(p));
+            console.log(files.length + ' files');
+            if (bad.length) { console.error('not allowed in the package: ' + bad.join(', ')); process.exit(1); }
+          "
+          rm pack.json
+      - name: Publish
+        run: npm publish --access public --provenance --ignore-scripts

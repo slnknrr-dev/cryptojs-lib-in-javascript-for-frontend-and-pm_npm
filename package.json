@@ -53,9 +53,13 @@
     "pages": "node site.mjs pages",
     "demo": "node site.mjs demo",
     "tools": "node site.mjs tools",
-    "site": "node site.mjs site"
+    "site": "node site.mjs site",
+    "prepublishOnly": "node build.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
