@@ -1,0 +1,1258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>crypto-lib.js tools — hashes, encryption, keys and passwords in the page</title>
+<meta name="description" content="Hash, encrypt, sign, exchange keys and generate passwords in the browser with crypto-lib.js, the Web Crypto API in plain JavaScript. Nothing leaves the page.">
+<link rel="canonical" href="https://slnknrr-dev.github.io/cryptojs-lib-in-javascript-for-frontend-and-pm_npm/tools.html">
+<script>
+  // This page lives on GitHub Pages. Opened anywhere else (a local file, a raw view) it sends you there.
+  // Add ?dev to the address to look at it locally.
+  (function () {
+    var home = 'https://slnknrr-dev.github.io/cryptojs-lib-in-javascript-for-frontend-and-pm_npm/tools.html';
+    if (location.host === 'slnknrr-dev.github.io' || /[?&]dev\b/.test(location.search)) return;
+    location.replace(home + location.hash);
+  })();
+  (function () {
+    var q = /[?&]theme=(light|dark)\b/.exec(location.search), t = q ? q[1] : null;
+    if (!t) try { t = localStorage.getItem('cryptolib-theme'); } catch (e) {}
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<!-- {{LIBRARY}} -->
+<style>
+  :root {
+    --bg: #f4f7f7; --bg2: #ffffff; --fg: #0c1a1c; --muted: #56686b; --line: #d3dfe0;
+    --accent: #008b8b; --accent-2: #30d5c8; --on-accent: #ffffff; --bad: #b3261e;
+    --tint: color-mix(in srgb, var(--accent) 10%, transparent);
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", "SF Mono", Consolas, monospace;
+    --sans: Inter, "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    color-scheme: light;
+  }
+  [data-theme="dark"] {
+    --bg: #081011; --bg2: #0d1819; --fg: #e3eeee; --muted: #8ba2a4; --line: #1c2d2f;
+    --accent: #30d5c8; --accent-2: #008b8b; --on-accent: #041011; --bad: #ff8a80;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; border-radius: 0 !important; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  code, kbd { font-family: var(--mono); font-size: .88em; }
+  :not(pre) > code { background: var(--bg2); border: 1px solid var(--line); padding: 1px 5px; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 28px; }
+
+  /* top bar */
+  .bar { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .bar .wrap { display: flex; align-items: center; gap: 24px; height: 58px; }
+  .logo { font: 700 18px/1 var(--mono); color: var(--fg); text-decoration: none; letter-spacing: -.02em; white-space: nowrap; }
+  .logo b { color: var(--accent); }
+  .logo span { color: var(--muted); font-weight: 400; }
+  .tabs { display: flex; height: 100%; margin-left: 12px; }
+  .tabs button { background: none; border: 0; color: var(--muted); font: 14px var(--sans); padding: 0 16px; cursor: pointer; height: 100%; }
+  .tabs button:hover { color: var(--fg); }
+  .tabs button[aria-selected="true"] { color: var(--fg); box-shadow: inset 0 -2px 0 var(--accent); }
+  .bar .end { margin-left: auto; display: flex; gap: 8px; }
+  .iconbtn { background: none; border: 1px solid var(--line); color: var(--fg); height: 34px; min-width: 34px; padding: 0 10px; cursor: pointer; font: 14px var(--sans); display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+  .iconbtn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* context strip */
+  .strip { border-bottom: 1px solid var(--line); background: var(--bg2); font: 12px/1.4 var(--mono); color: var(--muted); }
+  .strip .wrap { display: flex; flex-wrap: wrap; gap: 8px 26px; padding-top: 10px; padding-bottom: 10px; }
+  .strip b { color: var(--fg); font-weight: 600; }
+  .strip .yes { color: var(--accent); } .strip .no { color: var(--bad); }
+
+  /* page head */
+  .head { display: grid; grid-template-columns: 220px 1fr; gap: 40px; padding: 44px 0 28px; }
+  .num { font: 600 13px/1.4 var(--mono); color: var(--accent); letter-spacing: .1em; text-transform: uppercase; padding-top: 10px; border-top: 2px solid var(--accent); }
+  h1 { font-size: clamp(26px, 3vw, 38px); line-height: 1.05; letter-spacing: -.025em; margin: 0 0 10px; }
+  .head p { margin: 0; color: var(--muted); max-width: 52em; }
+
+  /* work area: settings on the left, the tool on the right */
+  .work { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; align-items: start; padding-bottom: 40px; }
+  .side, .stage { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .side { position: sticky; top: 76px; }
+  .card { border: 1px solid var(--line); background: var(--bg2); min-width: 0; }
+  .card > header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); font: 600 11px/1.2 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .card > header .end { margin-left: auto; display: flex; gap: 6px; text-transform: none; letter-spacing: 0; }
+  .card > .body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+  /* controls */
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > label, .label { font: 600 11px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row > .grow { flex: 1; min-width: 0; }
+  select, input[type="text"], input[type="password"], input[type="number"], textarea {
+    font: 13px var(--mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line); padding: 8px 10px; min-width: 0; width: 100%;
+  }
+  select:focus, input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+  textarea { resize: vertical; min-height: 120px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; }
+  textarea.short { min-height: 70px; }
+  textarea[readonly] { background: var(--bg2); }
+  input[type="range"] { accent-color: var(--accent); width: 100%; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; }
+  .check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+  .btn { font: 600 13px/1 var(--mono); background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 10px 16px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+  .btn:disabled { opacity: .5; cursor: progress; }
+  .btn.ghost { background: var(--bg2); color: var(--fg); border-color: var(--line); }
+  .btn.ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.sm { padding: 6px 10px; font-size: 12px; font-weight: 500; }
+  .seg { display: inline-flex; border: 1px solid var(--line); background: var(--bg); max-width: 100%; flex-wrap: wrap; }
+  .seg button { background: none; border: 0; border-right: 1px solid var(--line); color: var(--muted); font: 12.5px var(--mono); padding: 8px 12px; cursor: pointer; }
+  .seg button:last-child { border-right: 0; }
+  .seg button:hover { color: var(--fg); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+  .seg.full { display: flex; } .seg.full button { flex: 1; }
+  .hint { font-size: 12.5px; color: var(--muted); margin: 0; }
+  .hint.warn { color: var(--bad); }
+
+  /* chips */
+  .group + .group { margin-top: 4px; }
+  .group h3 { margin: 0 0 6px; font: 600 11px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { font: 12px/1 var(--mono); padding: 7px 9px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); cursor: pointer; }
+  .chip:hover { color: var(--fg); border-color: var(--muted); }
+  .chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--tint); }
+
+  /* results */
+  .tbl { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+  .tbl th, .tbl td { text-align: left; vertical-align: middle; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  .tbl tr:last-child td { border-bottom: 0; }
+  .tbl th { font: 600 11px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); background: var(--bg); }
+  .tbl .name { width: 150px; font: 600 12.5px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tbl .val { font: 12.5px/1.45 var(--mono); word-break: break-all; user-select: all; }
+  .tbl .act { width: 64px; text-align: right; }
+  .tbl .muted td, .tbl td.muted { color: var(--muted); }
+  .tbl tr.match td { background: var(--tint); }
+  .tbl tr.match .name { color: var(--accent); }
+  .copy { background: none; border: 1px solid var(--line); color: var(--muted); font: 11.5px var(--mono); padding: 4px 8px; cursor: pointer; }
+  .copy:hover { color: var(--accent); border-color: var(--accent); }
+  .status { display: flex; gap: 12px; align-items: center; font: 12.5px/1.4 var(--mono); border: 1px solid var(--line); padding: 9px 12px; background: var(--bg); }
+  .status b { font: 700 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 6px 8px; background: var(--line); color: var(--fg); white-space: nowrap; }
+  .status.ok b { background: var(--accent); color: var(--on-accent); }
+  .status.bad b { background: var(--bad); color: var(--bg); }
+  .status span { color: var(--muted); word-break: break-word; }
+  .status.bad span { color: var(--fg); }
+  .kv { display: grid; grid-template-columns: 130px 1fr; border: 1px solid var(--line); font: 12.5px/1.45 var(--mono); }
+  .kv > * { padding: 8px 12px; border-bottom: 1px solid var(--line); margin: 0; }
+  .kv > :nth-last-child(-n+2) { border-bottom: 0; }
+  .kv dt { color: var(--muted); }
+  .kv dd { word-break: break-all; }
+  .empty { color: var(--muted); font-size: 13.5px; padding: 18px 16px; text-align: center; }
+
+  /* files */
+  .drop { border: 1px dashed var(--muted); background: var(--bg); padding: 26px 18px; text-align: center; color: var(--muted); cursor: pointer; font-size: 14px; }
+  .drop:hover, .drop.over { border-color: var(--accent); color: var(--accent); background: var(--tint); }
+  .drop input { display: none; }
+  .file + .file { border-top: 1px solid var(--line); }
+  .file > .fh { display: flex; gap: 12px; align-items: baseline; padding: 12px 16px; flex-wrap: wrap; }
+  .file .fn { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
+  .file .fm { font: 12px var(--mono); color: var(--muted); }
+  .file .fh .end { margin-left: auto; }
+  .file .tbl { border-top: 1px solid var(--line); }
+
+  /* passwords */
+  .pw { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--line); }
+  .pw:last-child { border-bottom: 0; }
+  .pw code { all: unset; font: 15px/1.4 var(--mono); word-break: break-all; user-select: all; }
+  .pw i { font: normal 11.5px var(--mono); color: var(--muted); white-space: nowrap; }
+  .meter { height: 4px; background: var(--line); position: relative; }
+  .meter i { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+  .meter.weak i { background: var(--bad); }
+
+  .toast { position: fixed; right: 24px; bottom: 24px; z-index: 100; background: var(--fg); color: var(--bg); font: 13px var(--mono); padding: 10px 14px; }
+
+  footer { margin-top: 40px; border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--muted); font-size: 13.5px; }
+  footer .wrap { display: flex; gap: 24px; flex-wrap: wrap; justify-content: space-between; }
+  footer a { color: var(--muted); }
+
+  @media (max-width: 1000px) {
+    .work { grid-template-columns: 1fr; }
+    .side { position: static; }
+    .head { grid-template-columns: 1fr; gap: 14px; }
+  }
+  @media (max-width: 760px) {
+    .wrap { padding: 0 16px; }
+    .bar .wrap { flex-wrap: wrap; height: auto; padding-top: 10px; gap: 10px; }
+    .tabs { order: 3; width: 100%; margin: 0; overflow-x: auto; }
+    .tabs button { padding: 12px 12px; }
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+    .tbl .name { width: 110px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="wrap">
+    <a class="logo" id="home" href="./">crypto<b>-lib</b>.js <span>/ tools</span></a>
+    <nav class="tabs" role="tablist" aria-label="Tools">
+      <button role="tab" data-tab="hashing" aria-selected="true">Hashing</button>
+      <button role="tab" data-tab="encryption" aria-selected="false">Encryption</button>
+      <button role="tab" data-tab="keys" aria-selected="false">Keys</button>
+      <button role="tab" data-tab="passwords" aria-selected="false">Passwords</button>
+    </nav>
+    <div class="end">
+      <a class="iconbtn" id="demo" href="./">Demo</a>
+      <a class="iconbtn" href="https://github.com/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm">GitHub</a>
+      <button class="iconbtn" id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+    </div>
+  </div>
+</div>
+<div class="strip"><div class="wrap">
+  <span>library <b id="s-lib">loading…</b></span>
+  <span>secure context <b id="s-secure"></b></span>
+  <span>native crypto.subtle <b id="s-native"></b></span>
+  <span>random values <b id="s-random"></b></span>
+  <span>nothing leaves this page</span>
+</div></div>
+
+<main class="wrap">
+
+<!-- ===================================================================== hashing -->
+<section id="tab-hashing" role="tabpanel">
+  <div class="head">
+    <div class="num">01 · Hashing</div>
+    <div><h1>Hashes and MACs of text and files.</h1>
+      <p>SHA-1, SHA-2, SHA-3 and the extendable-output functions of the draft, several at once. With a key: HMAC for the SHA family, KMAC for cSHAKE. Compare with an expected checksum, or verify a <code>SHA256SUMS</code> list.</p></div>
+  </div>
+  <div class="work">
+    <aside class="side">
+      <div class="card"><header>Algorithms<span class="end"><button class="copy" data-pick="common">common</button><button class="copy" data-pick="all">all</button><button class="copy" data-pick="none">none</button></span></header>
+        <div class="body" id="h-algos"></div></div>
+      <div class="card"><header>Output</header><div class="body">
+        <div class="field"><span class="label">Format</span><div class="seg full" id="h-fmt"><button data-v="hex">hex</button><button data-v="HEX">HEX</button><button data-v="base64">Base64</button></div></div>
+        <div class="field"><label for="h-bits">Output of cSHAKE, TurboSHAKE, KT, KMAC (bits)</label><select id="h-bits"><option>128</option><option selected>256</option><option>384</option><option>512</option><option>1024</option></select></div>
+        <label class="check"><input type="checkbox" id="h-keyed"> HMAC / KMAC with a key</label>
+        <div class="field" id="h-keybox" hidden>
+          <div class="row"><input type="text" id="h-key" class="grow" placeholder="secret key" autocomplete="off" spellcheck="false"><div class="seg" id="h-keyenc"><button data-v="text">text</button><button data-v="hex">hex</button></div></div>
+          <p class="hint">HMAC for SHA-1, SHA-2 and SHA-3, KMAC for cSHAKE. TurboSHAKE and KT have no keyed mode here.</p>
+        </div>
+      </div></div>
+      <div class="card"><header>Compare</header><div class="body">
+        <input type="text" id="h-expected" placeholder="expected checksum, hex or Base64" spellcheck="false" autocomplete="off">
+        <div class="status" id="h-cmp" hidden></div>
+      </div></div>
+    </aside>
+    <div class="stage">
+      <div class="seg" id="h-tab"><button data-v="text">Text</button><button data-v="files">Files</button><button data-v="list">Checksum list</button></div>
+      <div id="h-pane-text" class="stage">
+        <div class="card"><header>Text<span class="end" id="h-text-meta"></span></header><div class="body">
+          <textarea id="h-text" placeholder="Type or paste text (UTF-8)…" spellcheck="false">The quick brown fox jumps over the lazy dog</textarea></div></div>
+        <div class="card"><header>Result</header><div id="h-text-out"></div></div>
+      </div>
+      <div id="h-pane-files" class="stage" hidden>
+        <label class="drop" id="h-drop"><input type="file" multiple>Drop files here or click to choose. A file is read into memory whole and never leaves this device.</label>
+        <div class="card" id="h-files"><div class="empty">No files yet.</div></div>
+      </div>
+      <div id="h-pane-list" class="stage" hidden>
+        <div class="card"><header>Checksum list</header><div class="body">
+          <p class="hint">Paste a <code>SHA256SUMS</code> file (GNU <code>hash  name</code> or BSD <code>SHA256 (name) = hash</code>), then drop the files to verify.</p>
+          <textarea id="h-list" class="short" placeholder="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  empty.txt" spellcheck="false"></textarea>
+          <div class="row"><span class="label">Algorithm</span><select id="h-list-algo" style="width:auto"><option value="auto">automatic (tag or length)</option><option>SHA-1</option><option>SHA-256</option><option>SHA-384</option><option>SHA-512</option><option>SHA3-256</option><option>SHA3-384</option><option>SHA3-512</option></select><span class="hint" id="h-list-n"></span></div>
+        </div></div>
+        <label class="drop" id="h-vdrop"><input type="file" multiple>Drop the files to verify</label>
+        <div class="card" id="h-verify"><div class="empty">No files checked yet.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== encryption -->
+<section id="tab-encryption" role="tabpanel" hidden>
+  <div class="head">
+    <div class="num">02 · Encryption</div>
+    <div><h1>Encrypt text and files with a password or a key.</h1>
+      <p>Password mode derives a 256-bit key with Argon2id or PBKDF2 and seals the data with AES-256-GCM, ChaCha20-Poly1305 or AES-256-OCB; the header keeps every parameter and is authenticated too. Raw mode uses exactly the key and IV you give.</p></div>
+  </div>
+  <div class="work">
+    <aside class="side">
+      <div class="card"><header>Mode</header><div class="body">
+        <div class="seg full" id="e-mode"><button data-v="password">Password</button><button data-v="raw">Raw key</button></div>
+        <p class="hint" id="e-mode-hint"></p>
+      </div></div>
+      <div class="card" id="e-pw-card"><header>Password</header><div class="body">
+        <div class="row"><input type="password" id="e-pw" class="grow" autocomplete="new-password" spellcheck="false" placeholder="a long passphrase"><button class="btn ghost sm" id="e-show" type="button">show</button></div>
+        <div class="meter" id="e-meter"><i style="width:0"></i></div><p class="hint" id="e-strength">The password is kept in memory only.</p>
+        <div class="field"><label for="e-cipher">Cipher</label><select id="e-cipher"><option value="AES-GCM">AES-256-GCM</option><option value="ChaCha20-Poly1305">ChaCha20-Poly1305</option><option value="AES-OCB">AES-256-OCB</option></select></div>
+        <div class="field"><label for="e-kdf">Key derivation</label><select id="e-kdf"><option value="Argon2id">Argon2id</option><option value="PBKDF2">PBKDF2-SHA-256</option></select></div>
+        <div class="grid3" id="e-argon"><div class="field"><label for="e-m">MiB</label><input type="number" id="e-m" min="1" max="1024" value="19"></div><div class="field"><label for="e-t">passes</label><input type="number" id="e-t" min="1" max="64" value="2"></div><div class="field"><label for="e-p">lanes</label><input type="number" id="e-p" min="1" max="16" value="1"></div></div>
+        <div class="field" id="e-pbkdf2" hidden><label for="e-iter">iterations</label><input type="number" id="e-iter" min="1000" step="1000" value="600000"></div>
+        <p class="hint" id="e-kdf-hint"></p>
+      </div></div>
+      <div class="card" id="e-raw-card" hidden><header>Raw key</header><div class="body">
+        <div class="field"><label for="e-algo">Algorithm</label><select id="e-algo"><option>AES-GCM</option><option>AES-OCB</option><option>ChaCha20-Poly1305</option><option>AES-CBC</option><option>AES-CTR</option></select></div>
+        <div class="field"><label for="e-key">Key (hex)</label><div class="row"><input type="text" id="e-key" class="grow" spellcheck="false" autocomplete="off"><select id="e-keysize" style="width:auto"><option value="16">128</option><option value="24">192</option><option value="32" selected>256</option></select><button class="btn ghost sm" id="e-key-gen" type="button">random</button></div></div>
+        <div class="field"><label for="e-iv">IV / nonce (hex)</label><div class="row"><input type="text" id="e-iv" class="grow" spellcheck="false" autocomplete="off"><button class="btn ghost sm" id="e-iv-gen" type="button">random</button></div></div>
+        <div class="field" id="e-aad-f"><label for="e-aad">Associated data (text, optional)</label><input type="text" id="e-aad" spellcheck="false"></div>
+        <div class="field"><span class="label">Ciphertext as</span><div class="seg full" id="e-fmt"><button data-v="base64">Base64</button><button data-v="hex">hex</button></div></div>
+        <p class="hint" id="e-raw-hint"></p>
+      </div></div>
+    </aside>
+    <div class="stage">
+      <div class="card"><header>Text</header><div class="body">
+        <div class="field"><label for="e-in">Input</label><textarea id="e-in" spellcheck="false" placeholder="Plain text to encrypt, or an encrypted message to decrypt">Meet me at the usual place at nine.</textarea></div>
+        <div class="row"><button class="btn" id="e-enc" type="button">Encrypt</button><button class="btn ghost" id="e-dec" type="button">Decrypt</button></div>
+        <div class="status" id="e-status" hidden></div>
+        <div class="field"><label for="e-out">Result</label><textarea id="e-out" readonly spellcheck="false"></textarea></div>
+        <div class="row"><button class="btn ghost sm" id="e-copy" type="button">copy</button><button class="btn ghost sm" id="e-swap" type="button">use as input</button></div>
+      </div></div>
+      <div class="card" id="e-file-card"><header>Files</header><div class="body">
+        <label class="drop" id="e-drop"><input type="file">Drop a file to encrypt or decrypt, or click to choose</label>
+        <div id="e-file" hidden>
+          <div class="kv" id="e-file-kv"></div>
+          <div class="row" style="margin-top:12px"><button class="btn" id="e-file-go" type="button"></button></div>
+        </div>
+        <div class="status" id="e-file-status" hidden></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== keys -->
+<section id="tab-keys" role="tabpanel" hidden>
+  <div class="head">
+    <div class="num">03 · Keys</div>
+    <div><h1>Key pairs: sign, encapsulate, agree.</h1>
+      <p>Generate or import a key pair of any asymmetric algorithm, classic or post-quantum, and export it as PEM or JWK. Import a private key alone: its public key comes from <code>getPublicKey()</code>.</p></div>
+  </div>
+  <div class="work">
+    <aside class="side">
+      <div class="card"><header>Algorithm</header><div class="body">
+        <select id="k-alg"></select>
+        <p class="hint" id="k-alg-hint"></p>
+        <div class="row"><button class="btn" id="k-gen" type="button">Generate a key pair</button></div>
+      </div></div>
+      <div class="card"><header>Import</header><div class="body">
+        <textarea id="k-import" class="short" spellcheck="false" placeholder="-----BEGIN PUBLIC KEY-----, -----BEGIN PRIVATE KEY-----, a JWK, or a raw public key in hex or Base64"></textarea>
+        <div class="row"><button class="btn ghost" id="k-imp" type="button">Import as the selected algorithm</button></div>
+      </div></div>
+      <div class="card"><header>This key</header><div class="body">
+        <dl class="kv" id="k-info"><dt>key</dt><dd>none yet</dd></dl>
+      </div></div>
+    </aside>
+    <div class="stage">
+      <div class="status" id="k-status" hidden></div>
+      <div class="card"><header>Export<span class="end"><span class="seg" id="k-fmt"><button data-v="pem">PEM</button><button data-v="jwk">JWK</button></span></span></header><div class="body">
+        <div class="grid2">
+          <div class="field"><span class="label" id="k-pub-l">Public key</span><textarea id="k-pub" readonly spellcheck="false"></textarea><div class="row"><button class="btn ghost sm" data-copyof="k-pub">copy</button><button class="btn ghost sm" id="k-pub-dl">download</button></div></div>
+          <div class="field"><span class="label" id="k-priv-l">Private key</span><textarea id="k-priv" readonly spellcheck="false"></textarea><div class="row"><button class="btn ghost sm" data-copyof="k-priv">copy</button><button class="btn ghost sm" id="k-priv-dl">download</button></div></div>
+        </div>
+      </div></div>
+
+      <div class="card" id="k-sign" hidden><header>Sign and verify</header><div class="body">
+        <div class="field"><label for="k-msg">Message</label><textarea id="k-msg" class="short" spellcheck="false">release 0.2.0</textarea>
+          <div class="row"><label class="btn ghost sm">use a file<input type="file" id="k-msg-file" hidden></label><span class="hint" id="k-msg-file-n"></span></div></div>
+        <div class="field" id="k-ctx-f"><label for="k-ctx">Context (text, optional, at most 255 bytes)</label><input type="text" id="k-ctx" spellcheck="false"></div>
+        <div class="row"><button class="btn" id="k-do-sign" type="button">Sign</button><button class="btn ghost" id="k-do-verify" type="button">Verify</button></div>
+        <div class="field"><label for="k-sig">Signature (Base64)</label><textarea id="k-sig" class="short" spellcheck="false"></textarea></div>
+      </div></div>
+
+      <div class="card" id="k-kem" hidden><header>Encapsulate and decapsulate</header><div class="body">
+        <p class="hint">The sender encapsulates to the public key: a fresh 256-bit shared secret and the ciphertext that carries it. The holder of the private key decapsulates the ciphertext to the same secret.</p>
+        <div class="row"><button class="btn" id="k-do-encap" type="button">Encapsulate</button><button class="btn ghost" id="k-do-decap" type="button">Decapsulate</button></div>
+        <div class="field"><label for="k-ct">Ciphertext (Base64)</label><textarea id="k-ct" class="short" spellcheck="false"></textarea></div>
+        <dl class="kv" id="k-kem-out"><dt>shared secret</dt><dd>—</dd></dl>
+      </div></div>
+
+      <div class="card" id="k-agree" hidden><header>Key agreement</header><div class="body">
+        <div class="field"><label for="k-peer">The other side's public key (PEM, JWK, hex or Base64)</label><textarea id="k-peer" class="short" spellcheck="false"></textarea></div>
+        <div class="row"><button class="btn" id="k-do-derive" type="button">Derive the shared secret</button><button class="btn ghost" id="k-do-peer" type="button">Make a peer to try</button></div>
+        <dl class="kv" id="k-agree-out"><dt>shared secret</dt><dd>—</dd></dl>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== passwords -->
+<section id="tab-passwords" role="tabpanel" hidden>
+  <div class="head">
+    <div class="num">04 · Passwords</div>
+    <div><h1>Passwords, passphrases, keys and password hashes.</h1>
+      <p>Generated by uniform choice with rejection sampling, so the entropy shown is exact. Derive keys and Argon2 hashes from a password with the memory-hard Argon2, PBKDF2 or HKDF.</p></div>
+  </div>
+  <div class="work">
+    <aside class="side">
+      <div class="card"><header>Generator</header><div class="body">
+        <div class="seg full" id="g-kind"><button data-v="password">Password</button><button data-v="passphrase">Passphrase</button><button data-v="key">Key</button></div>
+        <div id="g-password" class="body" style="padding:0">
+          <div class="field"><label for="g-len">Length <b id="g-len-v"></b></label><input type="range" id="g-len" min="8" max="64" value="20"></div>
+          <label class="check"><input type="checkbox" id="g-lower" checked> lower case a–z</label>
+          <label class="check"><input type="checkbox" id="g-upper" checked> upper case A–Z</label>
+          <label class="check"><input type="checkbox" id="g-digits" checked> digits 0–9</label>
+          <label class="check"><input type="checkbox" id="g-symbols" checked> symbols !#$%&amp;*+-=?@^_~</label>
+          <label class="check"><input type="checkbox" id="g-similar"> avoid look-alikes (I l 1 O 0 o)</label>
+        </div>
+        <div id="g-passphrase" class="body" style="padding:0" hidden>
+          <div class="field"><label for="g-words">Words <b id="g-words-v"></b></label><input type="range" id="g-words" min="3" max="12" value="8"></div>
+          <div class="field"><label for="g-sep">Separator</label><select id="g-sep"><option value="-">hyphen -</option><option value=" ">space</option><option value=".">dot .</option><option value="_">underscore _</option><option value="">none</option></select></div>
+          <label class="check"><input type="checkbox" id="g-cap"> Capitalize</label>
+          <label class="check"><input type="checkbox" id="g-num"> add a digit to one word</label>
+          <p class="hint" id="g-list-n"></p>
+        </div>
+        <div id="g-key" class="body" style="padding:0" hidden>
+          <div class="field"><span class="label">Size</span><div class="seg full" id="g-bits"><button data-v="128">128</button><button data-v="192">192</button><button data-v="256">256</button><button data-v="512">512</button></div></div>
+          <div class="field"><span class="label">Format</span><div class="seg full" id="g-kfmt"><button data-v="hex">hex</button><button data-v="base64">Base64</button><button data-v="base64url">Base64url</button></div></div>
+        </div>
+      </div></div>
+    </aside>
+    <div class="stage">
+      <div class="card"><header>Generated<span class="end"><button class="btn sm" id="g-again" type="button">generate again</button></span></header><div id="g-out"></div></div>
+      <div class="card"><header>Key derivation and password hashing</header><div class="body">
+        <div class="grid2">
+          <div class="field"><label for="d-alg">Algorithm</label><select id="d-alg"><option>Argon2id</option><option>Argon2i</option><option>Argon2d</option><option value="PBKDF2-SHA-256">PBKDF2-SHA-256</option><option value="PBKDF2-SHA-512">PBKDF2-SHA-512</option><option value="HKDF-SHA-256">HKDF-SHA-256</option></select></div>
+          <div class="field"><label for="d-len">Output (bytes)</label><input type="number" id="d-len" min="4" max="1024" value="32"></div>
+        </div>
+        <div class="field"><label for="d-pw" id="d-pw-l">Password</label><input type="text" id="d-pw" spellcheck="false" autocomplete="off" value="correct horse battery staple"></div>
+        <div class="field"><label for="d-salt">Salt (hex)</label><div class="row"><input type="text" id="d-salt" class="grow" spellcheck="false"><button class="btn ghost sm" id="d-salt-gen" type="button">random</button></div></div>
+        <div class="grid3" id="d-argon"><div class="field"><label for="d-m">memory, KiB</label><input type="number" id="d-m" min="8" value="19456"></div><div class="field"><label for="d-t">passes</label><input type="number" id="d-t" min="1" value="2"></div><div class="field"><label for="d-p">lanes</label><input type="number" id="d-p" min="1" max="255" value="1"></div></div>
+        <div class="field" id="d-pbkdf2" hidden><label for="d-iter">iterations</label><input type="number" id="d-iter" min="1" value="600000"></div>
+        <div class="field" id="d-hkdf" hidden><label for="d-info">info (text)</label><input type="text" id="d-info" spellcheck="false"></div>
+        <div class="row"><button class="btn" id="d-go" type="button">Derive</button></div>
+        <div class="status" id="d-status" hidden></div>
+        <dl class="kv" id="d-out" hidden></dl>
+      </div></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>crypto-lib.js · MIT · © 2026 Yury Slinkin</span>
+    <span><a href="https://github.com/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm">GitHub</a> · <a href="https://www.npmjs.com/package/@slnknrr/crypto-lib.js">npm</a> · build <span id="build">{{BUILD}}</span></span>
+  </div>
+</footer>
+<div class="toast" id="toast" hidden></div>
+
+<script type="module">
+  // ---------- the library: inlined by the Pages build, or the module next to this page
+  const inline = document.getElementById('cryptolib');
+  const lib = await import(inline ? URL.createObjectURL(new Blob([inline.textContent], { type: 'text/javascript' })) : './.es6/index.js');
+  const C = lib.crypto, S = C.subtle, SC = lib.SubtleCrypto;
+
+  // ---------- helpers
+  const $ = id => document.getElementById(id);
+  const te = new TextEncoder(), td = new TextDecoder();
+  const utf8 = s => te.encode(s);
+  const u8 = b => b instanceof Uint8Array ? b : new Uint8Array(b);
+  const hex = b => Array.from(u8(b), x => (x < 16 ? '0' : '') + x.toString(16)).join('');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function unhex(s) {
+    s = s.replace(/[\s:-]/g, '');
+    if (s.length % 2 || /[^0-9a-f]/i.test(s)) throw new Error('not a hex string');
+    const r = new Uint8Array(s.length / 2);
+    for (let i = 0; i < r.length; i++) r[i] = parseInt(s.substr(2 * i, 2), 16);
+    return r;
+  }
+  function b64(b) {
+    b = u8(b);
+    let s = '';
+    for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  const b64url = b => b64(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  function unb64(s) {
+    s = s.replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  }
+  // hex (any case, separators ignored) or Base64; null when neither
+  function anyBytes(s) {
+    s = s.trim();
+    if (!s) return null;
+    if (/^[0-9a-f\s:-]+$/i.test(s)) try { return unhex(s); } catch (e) { /* maybe Base64 */ }
+    try { return unb64(s); } catch (e) { return null; }
+  }
+  const format = (b, f) => f === 'base64' ? b64(b) : f === 'HEX' ? hex(b).toUpperCase() : hex(b);
+  const concat = (...a) => { const r = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of a) { r.set(x, o); o += x.length; } return r; };
+  const same = (a, b) => !!a && !!b && a.length === b.length && a.every((x, i) => x === b[i]);
+  const tick = () => new Promise(r => setTimeout(r, 20));
+  const ms = t => t < 10 ? t.toFixed(1) + ' ms' : t < 2000 ? Math.round(t) + ' ms' : (t / 1000).toFixed(1) + ' s';
+  const size = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KiB' : (n / 1048576).toFixed(1) + ' MiB';
+  const why = e => (e && e.name && e.name !== 'Error' ? e.name + ': ' : '') + (e && e.message || e);
+  const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('cryptolib-' + k)); localStorage.setItem('cryptolib-' + k, JSON.stringify(v)); } catch (e) { return null; } };
+  const debounce = (f, t) => { let h; return () => { clearTimeout(h); h = setTimeout(f, t); }; };
+
+  function toast(text) {
+    const t = $('toast');
+    t.textContent = text; t.hidden = false;
+    clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 1600);
+  }
+  function copy(text) { navigator.clipboard.writeText(text).then(() => toast('Copied'), () => toast('Copying is not allowed here')); }
+  function download(name, data, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], { type: type || 'application/octet-stream' }));
+    a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  function status(el, kind, text) {
+    el.hidden = !text;
+    el.className = 'status ' + kind;
+    el.innerHTML = text ? `<b>${{ ok: 'ok', bad: 'error', wait: 'working', info: 'note' }[kind]}</b><span>${esc(text)}</span>` : '';
+  }
+  // a segmented control: buttons with data-v; returns a setter
+  function seg(el, value, on) {
+    const set = v => { for (const b of el.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === String(v))); };
+    el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; set(b.dataset.v); on(b.dataset.v); });
+    set(value);
+    return set;
+  }
+  // a button that runs f with the button disabled, after one frame so the page can paint
+  function action(btn, f) {
+    btn.addEventListener('click', async () => {
+      if (btn.disabled) return;
+      btn.disabled = true; await tick();
+      try { await f(); } finally { btn.disabled = false; }
+    });
+  }
+  function dropZone(el, on) {
+    const input = el.querySelector('input');
+    input.addEventListener('change', () => { if (input.files.length) on([...input.files]); input.value = ''; });
+    el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('over'); });
+    el.addEventListener('dragleave', () => el.classList.remove('over'));
+    el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('over'); if (e.dataTransfer.files.length) on([...e.dataTransfer.files]); });
+  }
+  const readFile = f => f.arrayBuffer().then(b => new Uint8Array(b));
+  document.addEventListener('click', e => { const b = e.target.closest('[data-copyof]'); if (b) copy($(b.dataset.copyof).value); });
+
+  // ---------- context strip
+  $('s-lib').textContent = 'crypto-lib.js ' + ((/crypto-lib\.js ([0-9.]+)/.exec(inline ? inline.textContent.slice(0, 200) : '') || [])[1] || 'dev');
+  $('s-secure').innerHTML = window.isSecureContext ? '<span class="yes">yes</span>' : '<span class="no">no</span>';
+  $('s-native').innerHTML = window.isSecureContext && window.crypto && window.crypto.subtle ? '<span class="yes">available</span>' : '<span class="no">undefined</span>';
+  $('s-random').textContent = 'a 64-bit LCG seeded from ' + (window.crypto && window.crypto.getRandomValues ? 'crypto.getRandomValues' : 'Math.random and the clock');
+  const dev = /[?&]dev\b/.test(location.search);
+  if (dev) { $('home').href = $('demo').href = 'DEMO.html?dev'; }
+
+  // ---------- tabs
+  const TABS = ['hashing', 'encryption', 'keys', 'passwords'];
+  function showTab(name) {
+    if (TABS.indexOf(name) < 0) name = 'hashing';
+    for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === name));
+    for (const t of TABS) $('tab-' + t).hidden = t !== name;
+    if (location.hash !== '#' + name) history.replaceState(null, '', location.pathname + location.search + '#' + name);
+    if (name === 'passwords' && !$('g-out').childElementCount) generate();
+    if (name === 'keys' && !K.pub && !$('k-gen').disabled) $('k-gen').click();
+  }
+  document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { showTab(b.dataset.tab); window.scrollTo(0, 0); } });
+  window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+
+  // ================================================================= hashing
+  const HASHES = [
+    ['SHA-1 · SHA-2', ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512']],
+    ['SHA-3', ['SHA3-256', 'SHA3-384', 'SHA3-512']],
+    ['Extendable output', ['cSHAKE128', 'cSHAKE256', 'TurboSHAKE128', 'TurboSHAKE256', 'KT128', 'KT256']],
+  ];
+  const ALL = HASHES.reduce((a, g) => a.concat(g[1]), []);
+  const COMMON = ['SHA-1', 'SHA-256', 'SHA-512', 'SHA3-256'];
+  const XOF = n => /SHAKE|KT/.test(n);
+  const H = {
+    sel: new Set((store('h-sel') || COMMON).filter(n => ALL.indexOf(n) >= 0)),
+    fmt: store('h-fmt') || 'hex', tab: store('h-tab') || 'text', bits: 256,
+    keyed: false, key: '', keyEnc: 'text', expected: '',
+    text: null, files: [],
+  };
+  const selected = () => ALL.filter(n => H.sel.has(n));
+  const saveH = () => { store('h-sel', [...H.sel]); store('h-fmt', H.fmt); store('h-tab', H.tab); };
+
+  function paintChips() {
+    $('h-algos').innerHTML = HASHES.map(([g, list]) => `<div class="group"><h3>${g}</h3><div class="chips">` +
+      list.map(n => `<button class="chip" data-h="${n}" aria-pressed="${H.sel.has(n)}">${n}</button>`).join('') + '</div></div>').join('');
+  }
+  $('h-algos').addEventListener('click', e => {
+    const b = e.target.closest('[data-h]');
+    if (!b) return;
+    H.sel.has(b.dataset.h) ? H.sel.delete(b.dataset.h) : H.sel.add(b.dataset.h);
+    b.setAttribute('aria-pressed', String(H.sel.has(b.dataset.h)));
+    saveH(); rehash();
+  });
+  document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
+    H.sel = new Set(b.dataset.pick === 'all' ? ALL : b.dataset.pick === 'common' ? COMMON : []);
+    saveH(); paintChips(); rehash();
+  }));
+
+  function keyBytes() {
+    if (!H.keyed || !H.key) return null;
+    try { return H.keyEnc === 'hex' ? unhex(H.key) : utf8(H.key); } catch (e) { return null; }
+  }
+  // the name of the keyed mode of a hash, or null when it has none
+  function keyedName(n) {
+    if (/^SHA/.test(n)) return 'HMAC-' + n;
+    if (/^cSHAKE/.test(n)) return n.replace('cSHAKE', 'KMAC');
+    return null;
+  }
+  async function hashOne(n, data) {
+    const key = keyBytes(), xp = XOF(n) ? { name: n, outputLength: H.bits } : n;
+    if (!H.keyed) return u8(await S.digest(xp, data));
+    if (!key) throw new Error('enter a key');
+    const kn = keyedName(n);
+    if (!kn) throw new Error('no keyed mode');
+    if (kn.indexOf('HMAC') === 0) {
+      const k = await S.importKey('raw', key, { name: 'HMAC', hash: n }, false, ['sign']);
+      return u8(await S.sign('HMAC', k, data));
+    }
+    const k = await S.importKey('raw-secret', key, kn, false, ['sign']);
+    return u8(await S.sign({ name: kn, outputLength: H.bits }, k, data));
+  }
+  async function hashAll(data) {
+    const r = new Map();
+    for (const n of selected()) {
+      try { r.set(n, await hashOne(n, data)); } catch (e) { r.set(n, e); }
+    }
+    return r;
+  }
+  function resultTable(results) {
+    const exp = anyBytes(H.expected), list = selected();
+    if (!list.length) return '<div class="empty">Select at least one algorithm.</div>';
+    return '<table class="tbl"><tbody>' + list.map(n => {
+      const r = results && results.get(n), ok = r instanceof Uint8Array;
+      const label = H.keyed && keyedName(n) ? keyedName(n) : n;
+      if (!ok) return `<tr class="muted"><td class="name">${esc(label)}</td><td class="val">${r ? esc(r.message) : '…'}</td><td class="act"></td></tr>`;
+      const v = format(r, H.fmt);
+      return `<tr class="${same(r, exp) ? 'match' : ''}"><td class="name" title="${esc(label)}">${esc(label)}</td><td class="val">${v}</td><td class="act"><button class="copy" data-v="${v}">copy</button></td></tr>`;
+    }).join('') + '</tbody></table>';
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('button.copy[data-v]'); if (b) copy(b.dataset.v); });
+
+  function compare() {
+    const s = H.expected.trim(), el = $('h-cmp');
+    if (!s) return status(el, 'info', '');
+    const exp = anyBytes(s);
+    if (!exp) return status(el, 'bad', 'not a hex or Base64 value');
+    const sets = [['the text', H.text]].concat(H.files.map(f => [f.file.name, f.results]));
+    for (const [what, res] of sets) {
+      if (!res) continue;
+      for (const [n, r] of res) if (same(r, exp)) return status(el, 'ok', `matches ${H.keyed && keyedName(n) ? keyedName(n) : n} of ${what}`);
+    }
+    status(el, 'bad', 'no selected algorithm gives this value');
+  }
+
+  let hseq = 0;
+  async function hashText() {
+    const n = ++hseq, data = utf8($('h-text').value);
+    $('h-text-meta').textContent = size(data.length);
+    const t = performance.now(), r = await hashAll(data);
+    if (n !== hseq) return;
+    H.text = r;
+    $('h-text-out').innerHTML = resultTable(r);
+    $('h-text-meta').textContent = `${size(data.length)} · ${ms(performance.now() - t)}`;
+    compare();
+  }
+  function paintFiles() {
+    $('h-files').innerHTML = H.files.length ? H.files.map((f, i) =>
+      `<div class="file"><div class="fh"><span class="fn" title="${esc(f.file.name)}">${esc(f.file.name)}</span><span class="fm">${size(f.file.size)}${f.ms != null ? ' · ' + ms(f.ms) : ' · hashing…'}</span><span class="end"><button class="copy" data-rm="${i}">remove</button></span></div>${resultTable(f.results)}</div>`).join('')
+      : '<div class="empty">No files yet.</div>';
+  }
+  $('h-files').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { H.files.splice(+b.dataset.rm, 1); paintFiles(); compare(); } });
+  let fileQueue = Promise.resolve();
+  async function hashFile(f) {
+    f.ms = null; f.results = null; paintFiles(); await tick();
+    const t = performance.now();
+    f.results = await hashAll(f.bytes || (f.bytes = await readFile(f.file)));
+    f.ms = performance.now() - t;
+    paintFiles(); compare();
+  }
+  dropZone($('h-drop'), files => {
+    for (const file of files) { const f = { file }; H.files.push(f); fileQueue = fileQueue.then(() => hashFile(f)); }
+    paintFiles();
+  });
+  function rehash() {
+    hashText();
+    for (const f of H.files) fileQueue = fileQueue.then(() => hashFile(f));
+  }
+
+  // checksum list
+  const BY_LENGTH = { 40: 'SHA-1', 64: 'SHA-256', 96: 'SHA-384', 128: 'SHA-512' };
+  function tagAlgo(t) {
+    t = t.toUpperCase();
+    if (/^SHA3-(256|384|512)$/.test(t)) return t;
+    const m = /^SHA-?(1|256|384|512)$/.exec(t);
+    return m ? 'SHA-' + m[1] : null;
+  }
+  function parseList(text) {
+    const out = [];
+    for (let line of text.split(/\r?\n/)) {
+      line = line.trim();
+      let m;
+      if ((m = /^([A-Za-z0-9-]+) ?\((.+)\) ?= ?([0-9a-fA-F]+)$/.exec(line))) out.push({ algo: tagAlgo(m[1]), name: m[2], hex: m[3].toLowerCase() });
+      else if ((m = /^\\?([0-9a-fA-F]{40,})\s+\*?(.+)$/.exec(line))) out.push({ algo: null, name: m[2], hex: m[1].toLowerCase() });
+    }
+    return out;
+  }
+  const base = n => n.replace(/^.*[\\/]/, '');
+  const V = { rows: [] };
+  function paintVerify() {
+    const list = parseList($('h-list').value);
+    $('h-list-n').textContent = $('h-list').value.trim() ? (list.length ? `${list.length} ${list.length === 1 ? 'entry' : 'entries'}` : 'no checksums recognized') : '';
+    $('h-verify').innerHTML = V.rows.length ? '<table class="tbl"><thead><tr><th>File</th><th style="width:130px">Algorithm</th><th style="width:150px">Status</th></tr></thead><tbody>' +
+      V.rows.map(r => `<tr class="${r.ok ? 'match' : ''}"><td class="val">${esc(r.name)}</td><td class="muted">${esc(r.algo || '—')}</td><td>${r.ok ? '<b style="color:var(--accent)">OK</b>' : `<b style="color:${r.state === 'checking…' ? 'var(--muted)' : 'var(--bad)'}">${esc(r.state)}</b>`}</td></tr>`).join('') + '</tbody></table>'
+      : '<div class="empty">No files checked yet.</div>';
+  }
+  dropZone($('h-vdrop'), async files => {
+    const list = parseList($('h-list').value), forced = $('h-list-algo').value;
+    for (const file of files) {
+      const e = list.find(x => base(x.name) === file.name);
+      const row = { name: file.name, algo: null, state: 'checking…', ok: false };
+      V.rows.unshift(row); paintVerify(); await tick();
+      if (!e) { row.state = 'not in the list'; paintVerify(); continue; }
+      row.algo = forced !== 'auto' ? forced : e.algo || BY_LENGTH[e.hex.length];
+      if (!row.algo) { row.state = 'unknown algorithm'; paintVerify(); continue; }
+      const d = await S.digest(row.algo, await readFile(file));
+      row.ok = hex(d) === e.hex; row.state = row.ok ? 'OK' : 'mismatch';
+      paintVerify();
+    }
+  });
+  $('h-list').addEventListener('input', debounce(paintVerify, 150));
+
+  // hashing controls
+  const panes = { text: 'h-pane-text', files: 'h-pane-files', list: 'h-pane-list' };
+  seg($('h-tab'), H.tab, v => { H.tab = v; saveH(); for (const k in panes) $(panes[k]).hidden = k !== v; });
+  for (const k in panes) $(panes[k]).hidden = k !== H.tab;
+  seg($('h-fmt'), H.fmt, v => { H.fmt = v; saveH(); $('h-text-out').innerHTML = resultTable(H.text); paintFiles(); });
+  $('h-bits').addEventListener('change', () => { H.bits = +$('h-bits').value; rehash(); });
+  $('h-keyed').addEventListener('change', () => { H.keyed = $('h-keyed').checked; $('h-keybox').hidden = !H.keyed; rehash(); });
+  $('h-key').addEventListener('input', debounce(() => { H.key = $('h-key').value; rehash(); }, 150));
+  seg($('h-keyenc'), 'text', v => { H.keyEnc = v; rehash(); });
+  $('h-expected').addEventListener('input', () => { H.expected = $('h-expected').value; $('h-text-out').innerHTML = resultTable(H.text); paintFiles(); compare(); });
+  $('h-text').addEventListener('input', debounce(hashText, 120));
+  paintChips();
+  paintVerify();
+
+  // ================================================================= encryption
+  // Container: "CLJS", version 1, cipher, KDF, the KDF parameters, salt (16), IV (12), the file name, then the ciphertext.
+  // The header is the additional data of the AEAD, so changing any parameter fails the decryption.
+  const MAGIC = [0x43, 0x4c, 0x4a, 0x53];
+  const CIPHERS = { 1: 'AES-GCM', 2: 'ChaCha20-Poly1305', 3: 'AES-OCB' };
+  const CIPHER_ID = { 'AES-GCM': 1, 'ChaCha20-Poly1305': 2, 'AES-OCB': 3 };
+  const CIPHER_LABEL = { 'AES-GCM': 'AES-256-GCM', 'ChaCha20-Poly1305': 'ChaCha20-Poly1305', 'AES-OCB': 'AES-256-OCB' };
+  const E = Object.assign({ mode: 'password', cipher: 'AES-GCM', kdf: 'Argon2id', m: 19, t: 2, p: 1, iter: 600000, algo: 'AES-GCM', fmt: 'base64' }, store('e') || {});
+  const saveE = () => { const c = Object.assign({}, E); store('e', c); };
+
+  function header(h) {
+    const name = utf8(h.name || '').subarray(0, 65535), out = [];
+    const u32 = v => out.push(v >>> 24 & 255, v >>> 16 & 255, v >>> 8 & 255, v & 255);
+    out.push(...MAGIC, 1, CIPHER_ID[h.cipher], h.kdf === 'Argon2id' ? 1 : 2);
+    if (h.kdf === 'Argon2id') { u32(h.m); u32(h.t); out.push(h.p); } else u32(h.iter);
+    out.push(...h.salt, ...h.iv, name.length >>> 8, name.length & 255, ...name);
+    return Uint8Array.from(out);
+  }
+  function parseHeader(b) {
+    let o = 0;
+    const need = n => { if (o + n > b.length) throw new Error('the data is cut short'); const r = b.subarray(o, o + n); o += n; return r; };
+    const u32 = () => { const x = need(4); return ((x[0] << 24) | (x[1] << 16) | (x[2] << 8) | x[3]) >>> 0; };
+    if (!same(need(4), Uint8Array.from(MAGIC))) throw new Error('not encrypted by this page (no CLJS header)');
+    if (need(1)[0] !== 1) throw new Error('an unknown container version');
+    const h = { cipher: CIPHERS[need(1)[0]], kdf: { 1: 'Argon2id', 2: 'PBKDF2' }[need(1)[0]] };
+    if (!h.cipher || !h.kdf) throw new Error('an unknown cipher or key derivation');
+    if (h.kdf === 'Argon2id') {
+      h.m = u32(); h.t = u32(); h.p = need(1)[0];
+      if (h.m > 1048576 || h.t > 64 || !h.p || h.m < 8 * h.p) throw new Error('Argon2 parameters out of the accepted range');
+    } else {
+      h.iter = u32();
+      if (!h.iter || h.iter > 100000000) throw new Error('PBKDF2 iterations out of the accepted range');
+    }
+    h.salt = need(16); h.iv = need(12);
+    const n = need(2);
+    h.name = td.decode(need(n[0] << 8 | n[1]));
+    h.length = o;
+    return h;
+  }
+  async function passKey(pw, h, usage) {
+    const raw = utf8(pw);
+    let bits;
+    if (h.kdf === 'Argon2id') {
+      const k = await S.importKey('raw-secret', raw, 'Argon2id', false, ['deriveBits']);
+      bits = await S.deriveBits({ name: 'Argon2id', nonce: h.salt, memory: h.m, passes: h.t, parallelism: h.p }, k, 256);
+    } else {
+      const k = await S.importKey('raw', raw, 'PBKDF2', false, ['deriveBits']);
+      bits = await S.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: h.salt, iterations: h.iter }, k, 256);
+    }
+    return S.importKey(h.cipher === 'AES-GCM' ? 'raw' : 'raw-secret', bits, h.cipher, false, [usage]);
+  }
+  async function sealPw(data, name) {
+    const h = { cipher: E.cipher, kdf: E.kdf, m: E.m * 1024, t: E.t, p: E.p, iter: E.iter, name,
+      salt: C.getRandomValues(new Uint8Array(16)), iv: C.getRandomValues(new Uint8Array(12)) };
+    const hdr = header(h), key = await passKey(pwValue(), h, 'encrypt');
+    return concat(hdr, u8(await S.encrypt({ name: h.cipher, iv: h.iv, additionalData: hdr }, key, data)));
+  }
+  async function openPw(blob) {
+    const h = parseHeader(blob), key = await passKey(pwValue(), h, 'decrypt');
+    try {
+      return { h, data: u8(await S.decrypt({ name: h.cipher, iv: h.iv, additionalData: blob.subarray(0, h.length) }, key, blob.subarray(h.length))) };
+    } catch (e) {
+      if (e.name === 'OperationError') throw new Error('wrong password, or the data was changed');
+      throw e;
+    }
+  }
+  const ARMOR = 'CRYPTO-LIB.JS MESSAGE';
+  const armor = b => `-----BEGIN ${ARMOR}-----\n${b64(b).replace(/.{64}/g, '$&\n').replace(/\n$/, '')}\n-----END ${ARMOR}-----`;
+  const unarmor = s => unb64(s.replace(/-----(BEGIN|END) [^\n]*?-----/g, ''));
+  function pwValue() {
+    const v = $('e-pw').value;
+    if (!v) throw new Error('enter a password');
+    return v;
+  }
+
+  // raw mode
+  const AES = a => /^AES/.test(a);
+  const ivSize = a => a === 'AES-CBC' || a === 'AES-CTR' ? 16 : 12;
+  function rawParams() {
+    const a = E.algo, iv = unhex($('e-iv').value);
+    if (a === 'AES-CTR') return { name: a, counter: iv, length: 64 };
+    if (a === 'AES-CBC') return { name: a, iv };
+    const aad = utf8($('e-aad').value), p = { name: a, iv };
+    if (aad.length) p.additionalData = aad;
+    return p;
+  }
+  async function rawKey(usage) {
+    const k = unhex($('e-key').value);
+    return S.importKey(E.algo === 'AES-OCB' || E.algo === 'ChaCha20-Poly1305' ? 'raw-secret' : 'raw', k, E.algo, false, [usage]);
+  }
+  function paintMode() {
+    const pw = E.mode === 'password';
+    $('e-pw-card').hidden = !pw; $('e-raw-card').hidden = pw; $('e-file-card').hidden = !pw;
+    $('e-mode-hint').textContent = pw ? 'A key is derived from the password. The output records every parameter needed to decrypt it.' : 'Encrypt with exactly this key and IV. Keep both to decrypt; never reuse an IV with the same key.';
+    $('e-argon').hidden = E.kdf !== 'Argon2id'; $('e-pbkdf2').hidden = E.kdf === 'Argon2id';
+    $('e-kdf-hint').textContent = E.kdf === 'Argon2id' ? 'More memory and passes slow down password guessing, and opening the data a little too.' : 'PBKDF2 needs no memory, so it resists guessing hardware less than Argon2id; use many iterations.';
+    const a = E.algo;
+    $('e-keysize').hidden = !AES(a);
+    $('e-aad-f').hidden = a === 'AES-CBC' || a === 'AES-CTR';
+    $('e-raw-hint').textContent = a === 'AES-CBC' || a === 'AES-CTR' ? 'This mode does not detect changes to the ciphertext.' : `Authenticated: a wrong key or a changed ciphertext is always detected. IV: ${ivSize(a)} bytes.`;
+    $('e-raw-hint').className = 'hint' + (a === 'AES-CBC' || a === 'AES-CTR' ? ' warn' : '');
+  }
+  function newRawKey() {
+    const n = AES(E.algo) ? +$('e-keysize').value : 32;
+    $('e-key').value = hex(C.getRandomValues(new Uint8Array(n)));
+    $('e-iv').value = hex(C.getRandomValues(new Uint8Array(ivSize(E.algo))));
+  }
+  seg($('e-mode'), E.mode, v => { E.mode = v; saveE(); paintMode(); status($('e-status'), 'info', ''); });
+  $('e-cipher').value = E.cipher; $('e-kdf').value = E.kdf; $('e-m').value = E.m; $('e-t').value = E.t; $('e-p').value = E.p; $('e-iter').value = E.iter; $('e-algo').value = E.algo;
+  $('e-cipher').addEventListener('change', () => { E.cipher = $('e-cipher').value; saveE(); });
+  $('e-kdf').addEventListener('change', () => { E.kdf = $('e-kdf').value; saveE(); paintMode(); });
+  for (const k of ['m', 't', 'p', 'iter']) $('e-' + k).addEventListener('change', () => { E[k] = Math.max(1, Math.floor(+$('e-' + k).value) || 1); $('e-' + k).value = E[k]; saveE(); });
+  $('e-algo').addEventListener('change', () => { E.algo = $('e-algo').value; saveE(); paintMode(); newRawKey(); });
+  $('e-keysize').addEventListener('change', newRawKey);
+  $('e-key-gen').addEventListener('click', () => { $('e-key').value = hex(C.getRandomValues(new Uint8Array(AES(E.algo) ? +$('e-keysize').value : 32))); });
+  $('e-iv-gen').addEventListener('click', () => { $('e-iv').value = hex(C.getRandomValues(new Uint8Array(ivSize(E.algo)))); });
+  seg($('e-fmt'), E.fmt, v => { E.fmt = v; saveE(); });
+  $('e-show').addEventListener('click', () => { const p = $('e-pw'); p.type = p.type === 'password' ? 'text' : 'password'; $('e-show').textContent = p.type === 'password' ? 'show' : 'hide'; });
+
+  // a rough strength estimate: the size of the character pool times the length
+  function strength(pw) {
+    let pool = 0;
+    if (/[a-z]/.test(pw)) pool += 26;
+    if (/[A-Z]/.test(pw)) pool += 26;
+    if (/[0-9]/.test(pw)) pool += 10;
+    if (/[^a-zA-Z0-9]/.test(pw)) pool += 33;
+    return pw.length ? Math.round(pw.length * Math.log2(pool)) : 0;
+  }
+  $('e-pw').addEventListener('input', () => {
+    const bits = strength($('e-pw').value), m = $('e-meter');
+    m.firstElementChild.style.width = Math.min(100, bits / 1.28) + '%';
+    m.className = 'meter' + (bits < 60 ? ' weak' : '');
+    $('e-strength').textContent = !bits ? 'The password is kept in memory only.' : `At most ${bits} bits if every character were random: ${bits < 45 ? 'weak' : bits < 60 ? 'fair' : bits < 80 ? 'good' : 'strong'}.`;
+  });
+
+  async function encText() {
+    const st = $('e-status'), t = performance.now();
+    try {
+      if (E.mode === 'password') {
+        status(st, 'wait', `deriving the key with ${E.kdf}…`); await tick();
+        $('e-out').value = armor(await sealPw(utf8($('e-in').value), ''));
+        status(st, 'ok', `encrypted with ${CIPHER_LABEL[E.cipher]}, key from ${E.kdf === 'Argon2id' ? `Argon2id (${E.m} MiB, ${E.t} passes)` : `PBKDF2-SHA-256 (${E.iter} iterations)`} in ${ms(performance.now() - t)}`);
+      } else {
+        const ct = await S.encrypt(rawParams(), await rawKey('encrypt'), utf8($('e-in').value));
+        $('e-out').value = E.fmt === 'hex' ? hex(ct) : b64(ct);
+        status(st, 'ok', `${u8(ct).length} bytes of ${E.algo} in ${ms(performance.now() - t)}`);
+      }
+    } catch (e) { status(st, 'bad', why(e)); }
+  }
+  async function decText() {
+    const st = $('e-status'), t = performance.now(), s = $('e-in').value.trim();
+    try {
+      if (E.mode === 'password') {
+        status(st, 'wait', 'deriving the key…'); await tick();
+        const r = await openPw(unarmor(s));
+        $('e-out').value = td.decode(r.data);
+        status(st, 'ok', `decrypted and authenticated: ${CIPHER_LABEL[r.h.cipher]}, ${r.h.kdf}, ${ms(performance.now() - t)}`);
+      } else {
+        const ct = E.fmt === 'hex' ? unhex(s) : unb64(s);
+        $('e-out').value = td.decode(await S.decrypt(rawParams(), await rawKey('decrypt'), ct));
+        status(st, 'ok', `decrypted with ${E.algo}`);
+      }
+    } catch (e) { status(st, 'bad', e.name === 'OperationError' ? 'wrong key or IV, or the data was changed' : why(e)); }
+  }
+  action($('e-enc'), encText);
+  action($('e-dec'), decText);
+  $('e-copy').addEventListener('click', () => copy($('e-out').value));
+  $('e-swap').addEventListener('click', () => { $('e-in').value = $('e-out').value; $('e-out').value = ''; });
+
+  // files
+  let efile = null;
+  dropZone($('e-drop'), async files => {
+    const f = files[0], bytes = await readFile(f);
+    let h = null;
+    try { h = parseHeader(bytes); } catch (e) { /* a plain file */ }
+    efile = { f, bytes, h };
+    $('e-file').hidden = false;
+    $('e-file-kv').innerHTML = `<dt>file</dt><dd>${esc(f.name)}</dd><dt>size</dt><dd>${size(f.size)}</dd>` +
+      (h ? `<dt>encrypted</dt><dd>${CIPHER_LABEL[h.cipher]}, ${h.kdf === 'Argon2id' ? `Argon2id ${h.m / 1024} MiB, ${h.t} passes` : `PBKDF2 ${h.iter} iterations`}${h.name ? ', was “' + esc(h.name) + '”' : ''}</dd>` : '');
+    $('e-file-go').textContent = h ? 'Decrypt file' : 'Encrypt file';
+    status($('e-file-status'), 'info', '');
+  });
+  action($('e-file-go'), async () => {
+    const st = $('e-file-status'), t = performance.now();
+    if (!efile) return;
+    try {
+      status(st, 'wait', 'deriving the key and processing…'); await tick();
+      if (efile.h) {
+        const r = await openPw(efile.bytes), name = r.h.name || efile.f.name.replace(/\.cljs$/, '') || 'decrypted';
+        download(name, r.data);
+        status(st, 'ok', `saved “${name}”, ${size(r.data.length)}, ${ms(performance.now() - t)}`);
+      } else {
+        const out = await sealPw(efile.bytes, efile.f.name);
+        download(efile.f.name + '.cljs', out);
+        status(st, 'ok', `saved “${efile.f.name}.cljs”, ${size(out.length)}, ${ms(performance.now() - t)}`);
+      }
+    } catch (e) { status(st, 'bad', why(e)); }
+  });
+  paintMode();
+  newRawKey();
+
+  // ================================================================= keys
+  const RSA = (name, n) => ({ name, modulusLength: n, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' });
+  const EC = { 'P-256': ['SHA-256', 256], 'P-384': ['SHA-384', 384], 'P-521': ['SHA-512', 528] };
+  const SLH = [];
+  for (const h of ['SHA2', 'SHAKE']) for (const n of ['128', '192', '256']) for (const v of ['f', 's']) SLH.push(`SLH-DSA-${h}-${n}${v}`);
+  const KEYALGS = [
+    ['Signatures', [
+      { id: 'Ed25519', kind: 'sign' }, { id: 'Ed448', kind: 'sign', ctx: true },
+      ...Object.keys(EC).map(c => ({ id: 'ECDSA ' + c, kind: 'sign', gen: { name: 'ECDSA', namedCurve: c }, op: { name: 'ECDSA', hash: EC[c][0] } })),
+      ...[2048, 3072, 4096].map(n => ({ id: 'RSA-PSS ' + n, kind: 'sign', gen: RSA('RSA-PSS', n), op: { name: 'RSA-PSS', saltLength: 32 }, imp: { name: 'RSA-PSS', hash: 'SHA-256' }, slow: n > 2048 })),
+      ...[2048, 3072].map(n => ({ id: 'RSASSA-PKCS1-v1_5 ' + n, kind: 'sign', gen: RSA('RSASSA-PKCS1-v1_5', n), op: 'RSASSA-PKCS1-v1_5', imp: { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, slow: n > 2048 })),
+    ]],
+    ['Post-quantum signatures', [
+      ...['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'].map(id => ({ id, kind: 'sign', ctx: true })),
+      ...SLH.map(id => ({ id, kind: 'sign', ctx: true, slow: /s$/.test(id) })),
+    ]],
+    ['Key encapsulation', ['ML-KEM-512', 'ML-KEM-768', 'ML-KEM-1024', 'MLKEM768-X25519', 'MLKEM768-P256', 'MLKEM1024-P384'].map(id => ({ id, kind: 'kem' }))],
+    ['Key agreement', [
+      { id: 'X25519', kind: 'agree', bits: 256 }, { id: 'X448', kind: 'agree', bits: 448 },
+      ...Object.keys(EC).map(c => ({ id: 'ECDH ' + c, kind: 'agree', gen: { name: 'ECDH', namedCurve: c }, bits: EC[c][1] })),
+    ]],
+  ];
+  const ALGBY = {};
+  for (const [, list] of KEYALGS) for (const a of list) {
+    a.gen = a.gen || a.id;
+    a.op = a.op || a.id;
+    a.imp = a.imp || (typeof a.gen === 'string' ? a.gen : { name: a.gen.name, namedCurve: a.gen.namedCurve });
+    ALGBY[a.id] = a;
+  }
+  const USAGES = { sign: [['verify'], ['sign']], kem: [['encapsulateBits'], ['decapsulateBits']], agree: [[], ['deriveBits']] };
+  $('k-alg').innerHTML = KEYALGS.map(([g, list]) => `<optgroup label="${g}">` + list.map(a => `<option>${a.id}</option>`).join('') + '</optgroup>').join('');
+  const K = { alg: ALGBY[store('k-alg')] ? store('k-alg') : 'ML-DSA-65', pub: null, priv: null, fmt: 'pem', file: null, encapsulated: null };
+  $('k-alg').value = K.alg;
+  const kalg = () => ALGBY[K.alg];
+
+  const pem = (label, der) => `-----BEGIN ${label}-----\n${b64(der).replace(/.{64}/g, '$&\n').replace(/\n$/, '')}\n-----END ${label}-----\n`;
+  // the text form of a key: PEM where the algorithm has a DER format, else raw in Base64; or JWK
+  async function keyText(key) {
+    if (K.fmt === 'jwk') return [JSON.stringify(await S.exportKey('jwk', key), null, 2), 'JWK'];
+    const pub = key.type === 'public';
+    try { return [pem(pub ? 'PUBLIC KEY' : 'PRIVATE KEY', await S.exportKey(pub ? 'spki' : 'pkcs8', key)), pub ? 'SPKI, PEM' : 'PKCS #8, PEM']; } catch (e) { /* no DER form */ }
+    for (const f of pub ? ['raw-public'] : ['raw-seed', 'raw-private']) {
+      try { return [b64(await S.exportKey(f, key)), f + ', Base64']; } catch (e) { /* the next format */ }
+    }
+    return ['', 'not exportable'];
+  }
+  async function publicBytes(key) {
+    try { return u8(await S.exportKey('spki', key)); } catch (e) { return u8(await S.exportKey('raw-public', key)); }
+  }
+  async function paintKey() {
+    const a = kalg();
+    $('k-sign').hidden = a.kind !== 'sign' || !K.pub;
+    $('k-kem').hidden = a.kind !== 'kem' || !K.pub;
+    $('k-agree').hidden = a.kind !== 'agree' || !K.pub;
+    $('k-ctx-f').hidden = !a.ctx;
+    $('k-alg-hint').textContent = { sign: 'Sign and verify messages.', kem: 'Send a shared secret to the holder of the private key.', agree: 'Derive a shared secret with the other side\'s public key.' }[a.kind] + (a.slow ? ' Slow here: seconds per operation.' : '');
+    if (!K.pub) { $('k-info').innerHTML = '<dt>key</dt><dd>none yet</dd>'; $('k-pub').value = $('k-priv').value = ''; return; }
+    const [pt, pl] = await keyText(K.pub);
+    $('k-pub').value = pt; $('k-pub-l').textContent = 'Public key · ' + pl;
+    if (K.priv) { const [st, sl] = await keyText(K.priv); $('k-priv').value = st; $('k-priv-l').textContent = 'Private key · ' + sl; }
+    else { $('k-priv').value = ''; $('k-priv-l').textContent = 'Private key · not imported'; }
+    const pb = await publicBytes(K.pub), fp = hex(await S.digest('SHA-256', pb));
+    $('k-info').innerHTML = `<dt>algorithm</dt><dd>${esc(K.pub.algorithm.name)}${K.pub.algorithm.namedCurve ? ' ' + K.pub.algorithm.namedCurve : ''}${K.pub.algorithm.modulusLength ? ' ' + K.pub.algorithm.modulusLength : ''}</dd>` +
+      `<dt>public key</dt><dd>${pb.length} bytes</dd><dt>private key</dt><dd>${K.priv ? 'yes' : 'no'}</dd><dt>SHA-256</dt><dd>${fp.slice(0, 32)}…</dd>`;
+  }
+  const kst = (k, t) => status($('k-status'), k, t);
+  action($('k-gen'), async () => {
+    const a = kalg(), t = performance.now();
+    kst('wait', 'generating…'); await tick();
+    try {
+      const p = await S.generateKey(a.gen, true, USAGES[a.kind][0].concat(USAGES[a.kind][1]));
+      K.pub = p.publicKey; K.priv = p.privateKey; K.encapsulated = K.peerSecret = null;
+      $('k-sig').value = $('k-ct').value = '';
+      await paintKey();
+      kst('ok', `${a.id} key pair generated in ${ms(performance.now() - t)}`);
+    } catch (e) { kst('bad', why(e)); }
+  });
+  // PEM, JWK, or raw public bytes (hex or Base64) → key; a private key brings its public key with getPublicKey()
+  async function importText(text, a, onlyPublic) {
+    text = text.trim();
+    const [pubU, privU] = USAGES[a.kind];
+    let key;
+    if (text[0] === '{') {
+      const jwk = JSON.parse(text), priv = 'd' in jwk || 'priv' in jwk;
+      if (priv && onlyPublic) throw new Error('a private key was given where a public key is expected');
+      key = await S.importKey('jwk', jwk, a.imp, true, priv ? privU : pubU);
+    } else if (/^-----BEGIN/.test(text)) {
+      const m = /-----BEGIN ([A-Z ]+)-----([\s\S]*?)-----END/.exec(text);
+      if (!m) throw new Error('an incomplete PEM block');
+      const priv = /PRIVATE/.test(m[1]);
+      if (priv && onlyPublic) throw new Error('a private key was given where a public key is expected');
+      key = await S.importKey(priv ? 'pkcs8' : 'spki', unb64(m[2]), a.imp, true, priv ? privU : pubU);
+    } else {
+      const raw = anyBytes(text);
+      if (!raw) throw new Error('not PEM, JWK, hex or Base64');
+      // raw bytes: a public key, else (where the algorithm has one) a raw private seed or key
+      try { key = await S.importKey('raw-public', raw, a.imp, true, pubU); } catch (e) {
+        if (onlyPublic) throw e;
+        for (const f of ['raw-seed', 'raw-private']) {
+          try { key = await S.importKey(f, raw, a.imp, true, privU); break; } catch (e2) { /* the next format */ }
+        }
+        if (!key) throw e;
+      }
+    }
+    if (key.type === 'private') return { priv: key, pub: await S.getPublicKey(key, pubU) };
+    return { pub: key, priv: null };
+  }
+  action($('k-imp'), async () => {
+    try {
+      const r = await importText($('k-import').value, kalg());
+      K.pub = r.pub; K.priv = r.priv; K.encapsulated = K.peerSecret = null;
+      await paintKey();
+      kst('ok', r.priv ? 'private key imported; the public key comes from getPublicKey()' : 'public key imported');
+    } catch (e) { kst('bad', why(e)); }
+  });
+  $('k-alg').addEventListener('change', () => { K.alg = $('k-alg').value; store('k-alg', K.alg); K.pub = K.priv = null; kst('info', ''); paintKey(); });
+  seg($('k-fmt'), K.fmt, v => { K.fmt = v; paintKey(); });
+  $('k-pub-dl').addEventListener('click', () => K.pub && download(`${K.alg.replace(/ /g, '-')}-public.${K.fmt === 'jwk' ? 'jwk' : 'pem'}`, $('k-pub').value, 'text/plain'));
+  $('k-priv-dl').addEventListener('click', () => K.priv && download(`${K.alg.replace(/ /g, '-')}-private.${K.fmt === 'jwk' ? 'jwk' : 'pem'}`, $('k-priv').value, 'text/plain'));
+
+  // sign / verify
+  function signParams() {
+    const a = kalg(), ctx = $('k-ctx').value;
+    if (!a.ctx || !ctx) return a.op;
+    return { name: typeof a.op === 'string' ? a.op : a.op.name, context: utf8(ctx) };
+  }
+  const message = () => K.file ? K.file : utf8($('k-msg').value);
+  $('k-msg-file').addEventListener('change', async () => {
+    const f = $('k-msg-file').files[0];
+    if (!f) return;
+    K.file = await readFile(f);
+    $('k-msg-file-n').innerHTML = `${esc(f.name)}, ${size(f.size)} · <a href="#" id="k-msg-clear">use the text</a>`;
+    $('k-msg').disabled = true;
+  });
+  $('k-msg-file-n').addEventListener('click', e => {
+    if (e.target.id !== 'k-msg-clear') return;
+    e.preventDefault(); K.file = null; $('k-msg-file').value = ''; $('k-msg-file-n').textContent = ''; $('k-msg').disabled = false;
+  });
+  action($('k-do-sign'), async () => {
+    if (!K.priv) return kst('bad', 'signing needs the private key');
+    const t = performance.now();
+    kst('wait', 'signing…'); await tick();
+    try {
+      const sig = await S.sign(signParams(), K.priv, message());
+      $('k-sig').value = b64(sig);
+      kst('ok', `${u8(sig).length}-byte signature in ${ms(performance.now() - t)}`);
+    } catch (e) { kst('bad', why(e)); }
+  });
+  action($('k-do-verify'), async () => {
+    const t = performance.now();
+    try {
+      const sig = anyBytes($('k-sig').value);
+      if (!sig) throw new Error('paste a signature in Base64 or hex');
+      const ok = await S.verify(signParams(), K.pub, sig, message());
+      kst(ok ? 'ok' : 'bad', ok ? `the signature is valid (${ms(performance.now() - t)})` : 'the signature does not match this message and key');
+    } catch (e) { kst('bad', why(e)); }
+  });
+
+  // encapsulate / decapsulate
+  action($('k-do-encap'), async () => {
+    const t = performance.now();
+    try {
+      const r = await S.encapsulateBits(kalg().gen, K.pub);
+      $('k-ct').value = b64(r.ciphertext);
+      K.encapsulated = hex(r.sharedKey);
+      $('k-kem-out').innerHTML = `<dt>shared secret</dt><dd>${K.encapsulated}</dd><dt>ciphertext</dt><dd>${u8(r.ciphertext).length} bytes</dd>`;
+      kst('ok', `encapsulated in ${ms(performance.now() - t)}: send the ciphertext to the holder of the private key`);
+    } catch (e) { kst('bad', why(e)); }
+  });
+  action($('k-do-decap'), async () => {
+    if (!K.priv) return kst('bad', 'decapsulation needs the private key');
+    const t = performance.now();
+    try {
+      const ct = anyBytes($('k-ct').value);
+      if (!ct) throw new Error('paste a ciphertext in Base64 or hex');
+      const s = hex(await S.decapsulateBits(kalg().gen, K.priv, ct));
+      $('k-kem-out').innerHTML = `<dt>shared secret</dt><dd>${s}</dd>` + (K.encapsulated ? `<dt>encapsulated</dt><dd>${s === K.encapsulated ? '<b style="color:var(--accent)">the same secret</b>' : '<b style="color:var(--bad)">a different secret</b>'}</dd>` : '');
+      kst('ok', `decapsulated in ${ms(performance.now() - t)}`);
+    } catch (e) { kst('bad', why(e)); }
+  });
+
+  // key agreement
+  function agreeParams(pub) {
+    const a = kalg();
+    return { name: typeof a.gen === 'string' ? a.gen : a.gen.name, public: pub };
+  }
+  action($('k-do-derive'), async () => {
+    if (!K.priv) return kst('bad', 'key agreement needs the private key');
+    try {
+      const peer = (await importText($('k-peer').value, kalg(), true)).pub;
+      const s = hex(await S.deriveBits(agreeParams(peer), K.priv, kalg().bits));
+      $('k-agree-out').innerHTML = `<dt>shared secret</dt><dd>${s}</dd>` + (K.peerSecret ? `<dt>the peer got</dt><dd>${K.peerSecret === s ? '<b style="color:var(--accent)">the same secret</b>' : '<b style="color:var(--bad)">a different secret</b>'}</dd>` : '');
+      kst('ok', `${kalg().bits} bits derived`);
+    } catch (e) { kst('bad', why(e)); }
+  });
+  action($('k-do-peer'), async () => {
+    if (!K.pub) return;
+    try {
+      const a = kalg(), p = await S.generateKey(a.gen, true, ['deriveBits']);
+      K.peerSecret = hex(await S.deriveBits(agreeParams(K.pub), p.privateKey, a.bits));
+      const [t] = await keyText(p.publicKey);
+      $('k-peer').value = t;
+      kst('info', 'a peer key pair was made here; its side of the secret is kept to compare');
+    } catch (e) { kst('bad', why(e)); }
+  });
+  paintKey();
+
+  // ================================================================= passwords
+  const LOWER = 'abcdefghijklmnopqrstuvwxyz', UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', DIGITS = '0123456789', SYMBOLS = '!#$%&*+-=?@^_~';
+  const SIMILAR = /[Il1O0o]/g;
+  const WORDS = Array.from(new Set((
+    'acid acorn actor adapt agent alarm album alert alley amber angle ankle apple apron arena armor ' +
+    'arrow aspen atlas attic audio avoid awake badge bagel baker bamboo banjo barge basil basin beach ' +
+    'beard bench berry bison blade blank blaze blend blimp bloom board bonus boost booth brave bread ' +
+    'brick bride brook brush bucket buggy cabin cable camel canal candy canoe cargo carol cedar chalk ' +
+    'charm chess chief chili cider cigar civic claim clamp cliff cloak clock cloud clove coach cobra ' +
+    'cocoa comet coral couch crane crate creek crisp crown crumb cubic curve cycle daisy dance delta ' +
+    'denim depot diary dingo disco diver dodge dough draft drake dream drift drill drum dune eagle ' +
+    'easel ebony elbow elder ember empty enjoy entry epoch equal error essay ethic event fable fancy ' +
+    'feast fence ferry fiber field flame flask fleet flint flock flora flute focus forge fossil frame ' +
+    'frost fruit fudge gamma gauge gecko ghost giant ginger glass globe glove grain grape gravy guard ' +
+    'guide guitar habit hammer harbor hatch haven hazel heart hedge hello heron hinge hobby honey hotel ' +
+    'house humor husky igloo image index inlet input irony ivory jelly jewel joker judge juice jumbo ' +
+    'kayak kebab kettle koala label ladder lager lemon level lilac linen llama lobby locket lotus lunar ' +
+    'lyric magic mango manor maple marble march mason medal melon metal meter mocha model molar motel ' +
+    'mural music nacho nectar noble north novel nylon oasis ocean olive omega onion opera orbit otter ' +
+    'oxide paddle panda paper parade pasta patio peach pearl pecan pedal penny pepper piano pilot pixel').split(' ')));
+  // a uniform integer in [0, n): rejection sampling over 32-bit values
+  function randInt(n) {
+    const lim = Math.floor(0x100000000 / n) * n, b = new Uint32Array(1);
+    for (;;) { C.getRandomValues(b); if (b[0] < lim) return b[0] % n; }
+  }
+  const G = Object.assign({ kind: 'password', len: 20, lower: true, upper: true, digits: true, symbols: true, similar: false, words: 8, sep: '-', cap: false, num: false, bits: 256, kfmt: 'hex' }, store('g') || {});
+  const saveG = () => store('g', G);
+  function onePassword() {
+    const groups = [G.lower && LOWER, G.upper && UPPER, G.digits && DIGITS, G.symbols && SYMBOLS].filter(Boolean).map(s => G.similar ? s.replace(SIMILAR, '') : s);
+    if (!groups.length) return null;
+    const pool = groups.join('');
+    // every chosen group at least once: draw again until it holds (uniform over the passwords that qualify)
+    for (;;) {
+      let s = '';
+      for (let i = 0; i < G.len; i++) s += pool[randInt(pool.length)];
+      if (G.len < groups.length || groups.every(g => [...s].some(c => g.indexOf(c) >= 0))) return { v: s, bits: G.len * Math.log2(pool.length) };
+    }
+  }
+  function onePhrase() {
+    const w = [];
+    for (let i = 0; i < G.words; i++) { let x = WORDS[randInt(WORDS.length)]; if (G.cap) x = x[0].toUpperCase() + x.slice(1); w.push(x); }
+    let bits = G.words * Math.log2(WORDS.length);
+    if (G.num) { const i = randInt(w.length); w[i] += randInt(10); bits += Math.log2(10 * w.length); }
+    return { v: w.join(G.sep), bits };
+  }
+  function oneKey() {
+    const b = C.getRandomValues(new Uint8Array(G.bits / 8));
+    return { v: G.kfmt === 'hex' ? hex(b) : G.kfmt === 'base64' ? b64(b) : b64url(b), bits: G.bits };
+  }
+  function generate() {
+    const one = G.kind === 'password' ? onePassword : G.kind === 'passphrase' ? onePhrase : oneKey, list = [];
+    for (let i = 0; i < 6; i++) { const r = one(); if (r) list.push(r); }
+    $('g-out').innerHTML = list.length ? list.map(r => `<div class="pw"><code>${esc(r.v)}</code><i>${Math.floor(r.bits)} bits</i><button class="copy" data-v="${esc(r.v)}">copy</button></div>`).join('')
+      : '<div class="empty">Choose at least one character group.</div>';
+  }
+  function paintGen() {
+    for (const k of ['password', 'passphrase', 'key']) $('g-' + k).hidden = G.kind !== k;
+    $('g-len-v').textContent = G.len; $('g-words-v').textContent = G.words;
+    $('g-list-n').textContent = `from a built-in list of ${WORDS.length} words, ${Math.log2(WORDS.length).toFixed(0)} bits each`;
+  }
+  seg($('g-kind'), G.kind, v => { G.kind = v; saveG(); paintGen(); generate(); });
+  seg($('g-bits'), G.bits, v => { G.bits = +v; saveG(); generate(); });
+  seg($('g-kfmt'), G.kfmt, v => { G.kfmt = v; saveG(); generate(); });
+  for (const k of ['lower', 'upper', 'digits', 'symbols', 'similar', 'cap', 'num']) {
+    $('g-' + k).checked = G[k];
+    $('g-' + k).addEventListener('change', () => { G[k] = $('g-' + k).checked; saveG(); generate(); });
+  }
+  for (const k of ['len', 'words']) {
+    $('g-' + k).value = G[k];
+    $('g-' + k).addEventListener('input', () => { G[k] = +$('g-' + k).value; saveG(); paintGen(); generate(); });
+  }
+  $('g-sep').value = G.sep;
+  $('g-sep').addEventListener('change', () => { G.sep = $('g-sep').value; saveG(); generate(); });
+  $('g-again').addEventListener('click', generate);
+  paintGen();
+
+  // key derivation
+  function paintKdf() {
+    const a = $('d-alg').value;
+    $('d-argon').hidden = !/^Argon2/.test(a); $('d-pbkdf2').hidden = !/^PBKDF2/.test(a); $('d-hkdf').hidden = !/^HKDF/.test(a);
+    $('d-pw-l').textContent = /^HKDF/.test(a) ? 'Input key material (text)' : 'Password';
+  }
+  $('d-alg').addEventListener('change', paintKdf);
+  $('d-salt-gen').addEventListener('click', () => { $('d-salt').value = hex(C.getRandomValues(new Uint8Array(16))); });
+  $('d-salt').value = hex(C.getRandomValues(new Uint8Array(16)));
+  const nopad = b => b64(b).replace(/=+$/, '');
+  action($('d-go'), async () => {
+    const st = $('d-status'), out = $('d-out'), a = $('d-alg').value, t = performance.now();
+    try {
+      const len = Math.floor(+$('d-len').value);
+      if (!(len >= 4 && len <= 1024)) throw new Error('the output must be 4 to 1024 bytes');
+      const salt = unhex($('d-salt').value), pw = utf8($('d-pw').value);
+      status(st, 'wait', `deriving with ${a}…`); out.hidden = true; await tick();
+      let bits, phc = '';
+      if (/^Argon2/.test(a)) {
+        const m = +$('d-m').value, tt = +$('d-t').value, p = +$('d-p').value;
+        const k = await S.importKey('raw-secret', pw, a, false, ['deriveBits']);
+        bits = await S.deriveBits({ name: a, nonce: salt, memory: m, passes: tt, parallelism: p }, k, len * 8);
+        phc = `$${a.toLowerCase()}$v=19$m=${m},t=${tt},p=${p}$${nopad(salt)}$${nopad(bits)}`;
+      } else if (/^PBKDF2/.test(a)) {
+        const k = await S.importKey('raw', pw, 'PBKDF2', false, ['deriveBits']);
+        bits = await S.deriveBits({ name: 'PBKDF2', hash: a.slice(7), salt, iterations: +$('d-iter').value }, k, len * 8);
+      } else {
+        const k = await S.importKey('raw', pw, 'HKDF', false, ['deriveBits']);
+        bits = await S.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info: utf8($('d-info').value) }, k, len * 8);
+      }
+      out.hidden = false;
+      out.innerHTML = `<dt>hex</dt><dd>${hex(bits)}</dd><dt>Base64</dt><dd>${b64(bits)}</dd>` + (phc ? `<dt>encoded</dt><dd>${esc(phc)}</dd>` : '');
+      status(st, 'ok', `${len} bytes in ${ms(performance.now() - t)}`);
+    } catch (e) { status(st, 'bad', why(e)); }
+  });
+  paintKdf();
+
+  // ---------- theme, build, first run
+  $('theme').addEventListener('click', () => {
+    const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem('cryptolib-theme', t); } catch (e) {}
+  });
+  if ($('build').textContent.indexOf('{{') === 0) $('build').textContent = 'dev';
+  showTab(location.hash.slice(1));
+  hashText();
+</script>
+</body>
+</html>

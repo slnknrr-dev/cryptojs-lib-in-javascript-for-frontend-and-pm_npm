@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>crypto-lib.js — crypto.subtle for pages without HTTPS</title>
+<meta name="description" content="The Web Crypto API in plain JavaScript, for pages served over plain http://. The same methods, parameters and errors as the original, the post-quantum algorithms included.">
+<link rel="canonical" href="https://slnknrr-dev.github.io/cryptojs-lib-in-javascript-for-frontend-and-pm_npm/">
+<script>
+  // This page lives on GitHub Pages. Opened anywhere else (a local file, a raw view) it sends you there.
+  // Add ?dev to the address to look at it locally.
+  (function () {
+    var home = 'https://slnknrr-dev.github.io/cryptojs-lib-in-javascript-for-frontend-and-pm_npm/';
+    if (location.host === 'slnknrr-dev.github.io' || /[?&]dev\b/.test(location.search)) return;
+    location.replace(home);
+  })();
+  (function () {
+    var q = /[?&]theme=(light|dark)\b/.exec(location.search), t = q ? q[1] : null;
+    if (!t) try { t = localStorage.getItem('cryptolib-theme'); } catch (e) {}
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<!-- {{LIBRARY}} -->
+<style>
+  :root {
+    --bg: #f4f7f7; --bg2: #ffffff; --fg: #0c1a1c; --muted: #56686b; --line: #d3dfe0;
+    --accent: #008b8b; --accent-2: #30d5c8; --on-accent: #ffffff; --bad: #b3261e;
+    --code-bg: #ffffff; --code-fg: #1d2f32;
+    --t-str: #2f6f3e; --t-com: #8a9a9c; --t-kw: #8a1c7c; --t-num: #9c4a00; --t-fn: #006d6d;
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", "SF Mono", Consolas, monospace;
+    --sans: Inter, "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    color-scheme: light;
+  }
+  [data-theme="dark"] {
+    --bg: #081011; --bg2: #0d1819; --fg: #e3eeee; --muted: #8ba2a4; --line: #1c2d2f;
+    --accent: #30d5c8; --accent-2: #008b8b; --on-accent: #041011; --bad: #ff8a80;
+    --code-bg: #0b1516; --code-fg: #cfe0e0;
+    --t-str: #9fd99a; --t-com: #5a7174; --t-kw: #e08ad6; --t-num: #f0a36a; --t-fn: #5fe0d5;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; border-radius: 0 !important; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  code, pre, kbd { font-family: var(--mono); font-size: 13.5px; }
+  :not(pre) > code { background: var(--code-bg); border: 1px solid var(--line); padding: 1px 6px; font-size: .88em; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 28px; }
+
+  /* top bar */
+  .bar { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .bar .wrap { display: flex; align-items: center; gap: 28px; height: 58px; }
+  .logo { font: 700 18px/1 var(--mono); color: var(--fg); text-decoration: none; letter-spacing: -.02em; }
+  .logo b { color: var(--accent); }
+  .bar nav { display: flex; gap: 22px; margin-left: auto; }
+  .bar nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
+  .bar nav a:hover { color: var(--fg); }
+  .iconbtn { background: none; border: 1px solid var(--line); color: var(--fg); height: 34px; min-width: 34px; padding: 0 10px; cursor: pointer; font: 14px var(--sans); display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+  .iconbtn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* hero */
+  .intro { padding: 72px 0 40px; display: grid; grid-template-columns: 1.15fr .85fr; gap: 56px; align-items: end; }
+  .eyebrow { font: 600 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 18px; }
+  h1 { font-size: clamp(40px, 6vw, 76px); line-height: .98; letter-spacing: -.035em; margin: 0; font-weight: 800; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lead { font-size: 19px; color: var(--muted); margin: 22px 0 0; max-width: 34em; }
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+  .facts div { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 16px 16px 14px; }
+  .facts b { display: block; font: 700 26px/1 var(--mono); letter-spacing: -.03em; }
+  .facts span { font-size: 12.5px; color: var(--muted); }
+
+  /* this page's context */
+  .context { border: 1px solid var(--line); background: var(--bg2); }
+  .context header { font: 600 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+  .context dl { margin: 0; display: grid; grid-template-columns: auto 1fr; }
+  .context dt, .context dd { margin: 0; padding: 11px 18px; border-bottom: 1px solid var(--line); font: 13.5px/1.4 var(--mono); }
+  .context dt { color: var(--muted); }
+  .context dd { text-align: right; }
+  .context dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .yes { color: var(--accent); font-weight: 700; }
+  .no { color: var(--bad); font-weight: 700; }
+  .na { color: var(--muted); }
+
+  /* sections */
+  section.block { padding: 88px 0 24px; }
+  .head { display: grid; grid-template-columns: 220px 1fr; gap: 40px; margin-bottom: 36px; }
+  .num { font: 600 13px/1.4 var(--mono); color: var(--accent); letter-spacing: .1em; text-transform: uppercase; padding-top: 10px; border-top: 2px solid var(--accent); }
+  h2 { font-size: clamp(28px, 3.4vw, 42px); line-height: 1.05; letter-spacing: -.025em; margin: 0 0 12px; }
+  .head p { margin: 0; color: var(--muted); max-width: 46em; }
+
+  .cases { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+  .cases article { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 26px 24px 24px; background: var(--bg2); }
+  .cases h3 { margin: 0 0 8px; font-size: 17px; letter-spacing: -.01em; }
+  .cases p { margin: 0; color: var(--muted); font-size: 15px; }
+  .cases .k { font: 600 11px/1 var(--mono); color: var(--accent); letter-spacing: .12em; display: block; margin-bottom: 14px; }
+  .cases article.not { background: transparent; }
+  .cases article.not .k { color: var(--bad); }
+
+  /* examples */
+  .ex { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border: 1px solid var(--line); margin-bottom: 40px; background: var(--bg2); }
+  .ex > header { grid-column: 1 / -1; display: grid; grid-template-columns: 80px 1fr auto; gap: 20px; align-items: start; padding: 22px 24px; border-bottom: 1px solid var(--line); }
+  .ex > header .n { font: 700 28px/1 var(--mono); color: var(--accent); }
+  .ex > header h3 { margin: 0 0 6px; font-size: 21px; letter-spacing: -.015em; }
+  .ex > header p { margin: 0; color: var(--muted); font-size: 15px; max-width: 52em; }
+  .ex > header .tag { font: 600 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; border: 1px solid var(--line); padding: 7px 9px; color: var(--muted); white-space: nowrap; }
+  .src { border-right: 1px solid var(--line); min-width: 0; display: flex; flex-direction: column; background: var(--code-bg); }
+  .src .tabs { display: flex; border-bottom: 1px solid var(--line); }
+  .src .tabs span { color: var(--fg); font: 12px var(--mono); padding: 10px 16px; box-shadow: inset 0 -2px 0 var(--accent); border-right: 1px solid var(--line); }
+  .src .tabs button { margin-left: auto; background: none; border: 0; border-left: 1px solid var(--line); color: var(--muted); font: 12px var(--mono); padding: 10px 16px; cursor: pointer; }
+  .src .tabs button:hover { color: var(--accent); }
+  .src pre { margin: 0; padding: 18px 20px; overflow: auto; color: var(--code-fg); line-height: 1.6; flex: 1; tab-size: 2; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .stage { padding: 24px; min-width: 0; display: flex; flex-direction: column; gap: 14px; background: var(--bg); }
+  .t-str { color: var(--t-str); } .t-com { color: var(--t-com); font-style: italic; } .t-kw { color: var(--t-kw); }
+  .t-num { color: var(--t-num); } .t-fn { color: var(--t-fn); }
+
+  /* controls */
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+  select, input[type="text"], input[type="number"], textarea {
+    font: 13.5px var(--mono); color: var(--fg); background: var(--bg2); border: 1px solid var(--line); padding: 8px 10px; min-width: 0;
+  }
+  select:focus, input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  textarea { width: 100%; resize: vertical; min-height: 64px; line-height: 1.5; }
+  .controls input[type="text"] { flex: 1; }
+  .btn { font: 600 13px/1 var(--mono); background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 10px 16px; cursor: pointer; }
+  .btn:hover { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+  .btn:disabled { opacity: .5; cursor: progress; }
+  .btn.ghost { background: var(--bg2); color: var(--fg); border-color: var(--line); }
+  .btn.ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* results */
+  .out { border: 1px solid var(--line); background: var(--bg2); }
+  .out .row { display: grid; grid-template-columns: 150px 1fr auto; gap: 14px; padding: 9px 14px; border-bottom: 1px solid var(--line); font: 12.5px/1.5 var(--mono); align-items: baseline; }
+  .out .row:last-child { border-bottom: 0; }
+  .out .row > span:first-child { color: var(--muted); }
+  .out .row > span:nth-child(2) { word-break: break-all; }
+  .out .row > i { font-style: normal; color: var(--muted); white-space: nowrap; }
+  .out .row.head { background: var(--bg); font-weight: 600; }
+  .verdict { display: flex; gap: 12px; align-items: center; font: 12.5px/1.4 var(--mono); border: 1px solid var(--line); padding: 10px 14px; background: var(--bg2); }
+  .verdict b { font: 700 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 6px 8px; background: var(--line); color: var(--fg); white-space: nowrap; }
+  .verdict.same b { background: var(--accent); color: var(--on-accent); }
+  .verdict.diff b { background: var(--bad); color: var(--bg); }
+  .verdict span { color: var(--muted); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .party { border: 1px solid var(--line); background: var(--bg2); }
+  .party h4 { margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--line); font: 600 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  .party ol { margin: 0; padding: 10px 14px 12px 34px; font: 12.5px/1.7 var(--mono); }
+  .party ol li i { font-style: normal; color: var(--muted); }
+  .uuids { margin: 0; font: 13px/1.7 var(--mono); border: 1px solid var(--line); background: var(--bg2); padding: 10px 14px; min-height: 120px; }
+
+  /* supports */
+  .algos { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+  .algos article { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 16px 16px 14px; background: var(--bg2); }
+  .algos h3 { margin: 0 0 3px; font: 700 14px/1.3 var(--mono); }
+  .algos .fam { font-size: 12px; color: var(--muted); display: block; margin-bottom: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chips span { font: 11px/1 var(--mono); padding: 5px 6px; border: 1px solid var(--line); color: var(--muted); }
+  .chips span.on { border-color: var(--accent); color: var(--accent); }
+  .chips span.nat { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; margin: 0 0 14px; font: 12px var(--mono); color: var(--muted); align-items: center; }
+  .legend .chips span { cursor: default; }
+  .group-title { font: 600 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 34px 0 12px; }
+  .ask { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); background: var(--bg2); margin-top: 40px; }
+  .ask > div { padding: 20px 22px; }
+  .ask > div + div { border-left: 1px solid var(--line); background: var(--bg); }
+  .ask label { display: block; font: 600 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+  .ask .field { margin-bottom: 14px; }
+  .ask select { width: 100%; }
+
+  /* install */
+  .install { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .snippet { border: 1px solid var(--line); background: var(--code-bg); }
+  .snippet header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding: 0 0 0 16px; font: 12px var(--mono); color: var(--muted); }
+  .snippet header button { background: none; border: 0; border-left: 1px solid var(--line); color: var(--muted); font: 12px var(--mono); padding: 10px 16px; cursor: pointer; }
+  .snippet header button:hover { color: var(--accent); }
+  .snippet pre { margin: 0; padding: 16px 18px; overflow: auto; color: var(--code-fg); line-height: 1.6; }
+  .note { color: var(--muted); font-size: 14.5px; margin: 14px 0 0; }
+
+  /* differences */
+  .diffs { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+  .diffs div { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 20px 22px; background: var(--bg2); }
+  .diffs h3 { margin: 0 0 6px; font-size: 16px; }
+  .diffs p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+  footer { margin-top: 96px; border-top: 1px solid var(--line); padding: 28px 0 44px; color: var(--muted); font-size: 13.5px; }
+  footer .wrap { display: flex; gap: 24px; flex-wrap: wrap; justify-content: space-between; }
+  footer a { color: var(--muted); }
+
+  @media (max-width: 1100px) {
+    .algos { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 900px) {
+    .intro, .head, .install, .ask, .diffs { grid-template-columns: 1fr; }
+    .ask > div + div { border-left: 0; border-top: 1px solid var(--line); }
+    .ex { grid-template-columns: 1fr; }
+    .src { border-right: 0; border-bottom: 1px solid var(--line); }
+    .cases, .algos { grid-template-columns: 1fr 1fr; }
+    .bar nav { display: none; }
+    .split { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 16px; }
+    .facts { grid-template-columns: 1fr 1fr; }
+    .cases, .algos { grid-template-columns: 1fr; }
+    .ex > header { grid-template-columns: 1fr; gap: 8px; }
+    .out .row { grid-template-columns: 1fr; gap: 2px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="wrap">
+    <a class="logo" href="#top">crypto<b>-lib</b>.js</a>
+    <nav>
+      <a href="#why">Why</a>
+      <a href="#examples">Examples</a>
+      <a href="#supports">Algorithms</a>
+      <a href="#install">Install</a>
+      <a href="#differences">Differences</a>
+    </nav>
+    <a class="iconbtn" href="https://github.com/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm">GitHub</a>
+    <button class="iconbtn" id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</div>
+
+<main id="top">
+  <div class="wrap">
+    <div class="intro">
+      <div>
+        <p class="eyebrow">Web Crypto API · ES2015 · no dependencies</p>
+        <h1><code style="all:unset">crypto.subtle</code><br><em>without HTTPS.</em></h1>
+        <p class="lead">Browsers hide <code>crypto.subtle</code> on pages served over plain <code>http://</code>. This is the same API in plain JavaScript: the same methods, parameters, key formats and errors, the post-quantum algorithms included.</p>
+      </div>
+      <div class="context" aria-live="polite">
+        <header><span>This page</span><span id="ctx-host"></span></header>
+        <dl>
+          <dt>secure context</dt><dd id="ctx-secure">…</dd>
+          <dt>native crypto.subtle</dt><dd id="ctx-native">…</dd>
+          <dt>crypto-lib.js</dt><dd id="ctx-lib">loading…</dd>
+          <dt>results compared</dt><dd id="ctx-compared">0</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="facts">
+      <div><b>59</b><span>algorithms</span></div>
+      <div><b>17</b><span>subtle methods + supports()</span></div>
+      <div><b>7,500</b><span>checks against native</span></div>
+      <div><b id="f-size">…</b><span>one ES2015 module, gzip</span></div>
+    </div>
+  </div>
+
+  <section class="block" id="why">
+    <div class="wrap">
+      <div class="head">
+        <div class="num">01 · Why</div>
+        <div>
+          <h2>For the pages that cannot have HTTPS.</h2>
+          <p>A router admin page, a device on a local network, an intranet tool, a kiosk, a legacy setup. The code that runs there can use the same Web Crypto calls as everywhere else, and switch to the native implementation where it exists.</p>
+        </div>
+      </div>
+      <div class="cases">
+        <article><span class="k">SAME MODEL</span><h3>Sync where the original is sync</h3><p><code>getRandomValues</code>, <code>randomUUID</code> and <code>SubtleCrypto.supports</code> return at once. Every <code>subtle</code> method returns a promise and rejects, never throws.</p></article>
+        <article><span class="k">SAME ERRORS</span><h3>Checked call by call</h3><p>Outputs, keys and error names were compared with a native implementation and the published test vectors: about 7,500 comparisons.</p></article>
+        <article><span class="k">SIMILAR OBJECTS</span><h3>Any array-like of bytes</h3><p>Where the original wants a <code>BufferSource</code>, plain arrays work too: <code>digest('SHA-256', [0x61, 0x62, 0x63])</code>.</p></article>
+        <article><span class="k">MODERN ALGORITHMS</span><h3>The post-quantum draft</h3><p>ML-KEM, the hybrid KEMs, ML-DSA, SLH-DSA, SHA-3, KMAC, AES-OCB, ChaCha20-Poly1305, Argon2, Ed448 and X448, with <code>encapsulateKey</code>, <code>getPublicKey</code> and <code>supports</code>.</p></article>
+        <article class="not"><span class="k">NOT A CSPRNG</span><h3>Randomness is predictable</h3><p>Keys, IVs and salts come from a 64-bit linear congruential generator seeded once from the best entropy at hand. Use it where no secure source exists, not as one.</p></article>
+        <article class="not"><span class="k">NOT CONSTANT-TIME</span><h3>Timing depends on data</h3><p>Big numbers, AES tables, curves and lattices run in plain JavaScript. Key material is readable by code on the page, <code>extractable: false</code> or not.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="examples">
+    <div class="wrap">
+      <div class="head">
+        <div class="num">02 · Examples</div>
+        <div>
+          <h2>Run it here, check it against the browser.</h2>
+          <p>Every example runs on <code>crypto-lib.js</code>. Where this browser has a native <code>crypto.subtle</code> and knows the algorithm, the result is checked there too: the native side decrypts, verifies or recomputes what the library produced.</p>
+        </div>
+      </div>
+
+      <!-- 01 hashes -->
+      <article class="ex" id="ex-digest">
+        <header><span class="n">01</span><div><h3>Hashes</h3><p>SHA-1, SHA-2, SHA-3 and the extendable-output functions of the draft. Type to rehash.</p></div><span class="tag">digest</span></header>
+        <div class="src"><div class="tabs"><span>digest.js</span><button type="button" data-copy>copy</button></div><pre data-code>import { crypto } from 'crypto-lib.js';
+
+const data = new TextEncoder().encode(text);
+const hash = await crypto.subtle.digest(<b data-alg>'SHA3-256'</b>, data);</pre></div>
+        <div class="stage">
+          <div class="controls">
+            <select id="d-alg">
+              <option>SHA-1</option><option>SHA-256</option><option>SHA-384</option><option>SHA-512</option>
+              <option selected>SHA3-256</option><option>SHA3-384</option><option>SHA3-512</option>
+              <option value="TurboSHAKE128">TurboSHAKE128, 256 bits</option><option value="KT128">KT128, 256 bits</option>
+            </select>
+          </div>
+          <textarea id="d-text" spellcheck="false">The quick brown fox jumps over the lazy dog</textarea>
+          <div class="out" id="d-out"></div>
+          <div class="verdict" id="d-verdict"></div>
+        </div>
+      </article>
+
+      <!-- 02 aead -->
+      <article class="ex" id="ex-aead">
+        <header><span class="n">02</span><div><h3>Authenticated encryption</h3><p>A fresh key and IV, encrypt, decrypt. The native side imports the same key and opens the ciphertext the library sealed.</p></div><span class="tag">encrypt · decrypt</span></header>
+        <div class="src"><div class="tabs"><span>seal.js</span><button type="button" data-copy>copy</button></div><pre data-code>const key = await crypto.subtle.generateKey(<b data-alg>{ name: 'AES-GCM', length: 256 }</b>, true, ['encrypt', 'decrypt']);
+const iv = crypto.getRandomValues(new Uint8Array(12));
+
+const sealed = await crypto.subtle.encrypt({ name: <b data-name>'AES-GCM'</b>, iv }, key, data);
+const opened = await crypto.subtle.decrypt({ name: <b data-name>'AES-GCM'</b>, iv }, key, sealed);</pre></div>
+        <div class="stage">
+          <div class="controls">
+            <select id="a-alg"><option selected>AES-GCM</option><option>AES-OCB</option><option>ChaCha20-Poly1305</option></select>
+            <input type="text" id="a-text" value="meet me at the usual place" spellcheck="false">
+            <button class="btn" id="a-run" type="button">Encrypt</button>
+          </div>
+          <div class="out" id="a-out"></div>
+          <div class="verdict" id="a-verdict"></div>
+        </div>
+      </article>
+
+      <!-- 03 kem -->
+      <article class="ex" id="ex-kem">
+        <header><span class="n">03</span><div><h3>Post-quantum key exchange</h3><p>Alice publishes an ML-KEM public key. Bob encapsulates a fresh AES key to it and sends the ciphertext. Alice decapsulates the same key and reads Bob's message.</p></div><span class="tag">encapsulateKey · decapsulateKey</span></header>
+        <div class="src"><div class="tabs"><span>kem.js</span><button type="button" data-copy>copy</button></div><pre data-code>// Alice
+const alice = await crypto.subtle.generateKey(<b data-alg>'ML-KEM-768'</b>, false, ['encapsulateKey', 'decapsulateKey']);
+
+// Bob: a fresh AES-GCM key and the ciphertext that carries it
+const { ciphertext, sharedKey } = await crypto.subtle.encapsulateKey(
+  <b data-alg>'ML-KEM-768'</b>, alice.publicKey, 'AES-GCM', false, ['encrypt']);
+const sealed = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, sharedKey, message);
+
+// Alice: the same AES key from the ciphertext
+const key = await crypto.subtle.decapsulateKey(
+  <b data-alg>'ML-KEM-768'</b>, alice.privateKey, ciphertext, 'AES-GCM', false, ['decrypt']);
+const opened = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, sealed);</pre></div>
+        <div class="stage">
+          <div class="controls">
+            <select id="k-alg">
+              <option>ML-KEM-512</option><option selected>ML-KEM-768</option><option>ML-KEM-1024</option>
+              <option>MLKEM768-X25519</option><option>MLKEM768-P256</option><option>MLKEM1024-P384</option>
+            </select>
+            <input type="text" id="k-text" value="the launch is on Thursday" spellcheck="false">
+            <button class="btn" id="k-run" type="button">Exchange</button>
+          </div>
+          <div class="split">
+            <div class="party"><h4>Alice</h4><ol id="k-alice"></ol></div>
+            <div class="party"><h4>Bob</h4><ol id="k-bob"></ol></div>
+          </div>
+          <div class="out" id="k-out"></div>
+          <div class="verdict" id="k-verdict"></div>
+        </div>
+      </article>
+
+      <!-- 04 signatures -->
+      <article class="ex" id="ex-sign">
+        <header><span class="n">04</span><div><h3>Signatures, classic and post-quantum</h3><p>Sign, verify, then flip one bit of the message and verify again. The native side imports the public key as SPKI and verifies the library's signature.</p></div><span class="tag">sign · verify</span></header>
+        <div class="src"><div class="tabs"><span>sign.js</span><button type="button" data-copy>copy</button></div><pre data-code>const { publicKey, privateKey } = await crypto.subtle.generateKey(<b data-alg>'ML-DSA-65'</b>, true, ['sign', 'verify']);
+
+const signature = await crypto.subtle.sign(<b data-params>'ML-DSA-65'</b>, privateKey, data);
+const valid = await crypto.subtle.verify(<b data-params>'ML-DSA-65'</b>, publicKey, signature, data);
+
+// hand the public key to anyone
+const spki = await crypto.subtle.exportKey('spki', publicKey);</pre></div>
+        <div class="stage">
+          <div class="controls">
+            <select id="s-alg">
+              <option>Ed25519</option><option>ECDSA P-256</option><option>Ed448</option><option>RSA-PSS 2048</option>
+              <option>ML-DSA-44</option><option selected>ML-DSA-65</option><option>ML-DSA-87</option><option>SLH-DSA-SHA2-128f</option>
+            </select>
+            <input type="text" id="s-text" value="release 0.2.0, tarball sha256 3a98…" spellcheck="false">
+            <button class="btn" id="s-run" type="button">Sign</button>
+          </div>
+          <div class="out" id="s-out"></div>
+          <div class="verdict" id="s-verdict"></div>
+        </div>
+      </article>
+
+      <!-- 05 passwords -->
+      <article class="ex" id="ex-kdf">
+        <header><span class="n">05</span><div><h3>Passwords</h3><p>A key from a password, with PBKDF2 or the memory-hard Argon2id of the draft. The timing is this browser's.</p></div><span class="tag">deriveBits</span></header>
+        <div class="src"><div class="tabs"><span>password.js</span><button type="button" data-copy>copy</button></div><pre data-code>const password = await crypto.subtle.importKey(
+  'raw-secret', new TextEncoder().encode(text), <b data-alg>'Argon2id'</b>, false, ['deriveBits']);
+
+const bits = await crypto.subtle.deriveBits(<b data-params>{
+  name: 'Argon2id', nonce: salt,
+  memory: 19456, passes: 2, parallelism: 1,
+}</b>, password, 256);</pre></div>
+        <div class="stage">
+          <div class="controls">
+            <select id="p-alg">
+              <option value="argon2" selected>Argon2id, 19 MiB, 2 passes</option>
+              <option value="argon2s">Argon2id, 4 MiB, 3 passes</option>
+              <option value="pbkdf2">PBKDF2-SHA-256, 100,000 iterations</option>
+              <option value="pbkdf2s">PBKDF2-SHA-256, 10,000 iterations</option>
+            </select>
+            <input type="text" id="p-text" value="correct horse battery staple" spellcheck="false">
+            <button class="btn" id="p-run" type="button">Derive</button>
+          </div>
+          <div class="out" id="p-out"></div>
+          <div class="verdict" id="p-verdict"></div>
+        </div>
+      </article>
+
+      <!-- 06 sync -->
+      <article class="ex" id="ex-sync">
+        <header><span class="n">06</span><div><h3>Synchronous, like the original</h3><p>No <code>await</code>: <code>randomUUID</code> and <code>getRandomValues</code> return at once. Plain arrays are filled too, one byte per element.</p></div><span class="tag">randomUUID · getRandomValues</span></header>
+        <div class="src"><div class="tabs"><span>random.js</span><button type="button" data-copy>copy</button></div><pre data-code>crypto.randomUUID();
+// 'f0b0c7c2-…'
+
+crypto.getRandomValues(new Uint32Array(2));
+crypto.getRandomValues([0, 0, 0, 0]);
+// [ 211, 7, 95, 162 ]</pre></div>
+        <div class="stage">
+          <div class="controls">
+            <button class="btn" id="u-run" type="button">Five UUIDs</button>
+            <button class="btn ghost" id="u-bytes" type="button">Eight bytes into an array</button>
+          </div>
+          <pre class="uuids" id="u-out"></pre>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="block" id="supports">
+    <div class="wrap">
+      <div class="head">
+        <div class="num">03 · Algorithms</div>
+        <div>
+          <h2>Everything in the specification and the draft.</h2>
+          <p>Each chip is an answer of <code>SubtleCrypto.supports()</code>, asked on this page. Filled chips are the ones this browser's native implementation supports as well.</p>
+        </div>
+      </div>
+      <div class="legend">
+        <span class="chips"><span class="on">sign</span></span> crypto-lib.js
+        <span class="chips"><span class="nat">sign</span></span> crypto-lib.js and this browser
+        <span id="native-supports"></span>
+      </div>
+      <div id="algos"></div>
+
+      <div class="ask">
+        <div>
+          <div class="field"><label for="q-op">operation</label>
+            <select id="q-op">
+              <option>encrypt</option><option>decrypt</option><option>sign</option><option>verify</option><option>digest</option>
+              <option selected>generateKey</option><option>deriveKey</option><option>deriveBits</option><option>importKey</option>
+              <option>exportKey</option><option>wrapKey</option><option>unwrapKey</option><option>encapsulateKey</option>
+              <option>encapsulateBits</option><option>decapsulateKey</option><option>decapsulateBits</option><option>getPublicKey</option>
+            </select></div>
+          <div class="field"><label for="q-alg">algorithm</label><textarea id="q-alg" spellcheck="false">{ name: 'AES-OCB', length: 192 }</textarea></div>
+          <div class="field"><label for="q-extra">length or additional algorithm (optional)</label><input type="text" id="q-extra" spellcheck="false" style="width:100%"></div>
+        </div>
+        <div>
+          <label>SubtleCrypto.supports(…)</label>
+          <div class="out" id="q-out" style="margin-top:6px"></div>
+          <p class="note">The parameters are checked as the operation would check them. What depends on a key or the data counts as supported.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="install">
+    <div class="wrap">
+      <div class="head">
+        <div class="num">04 · Install</div>
+        <div>
+          <h2>One module, from a CDN or npm.</h2>
+          <p><code>.es6/index.js</code> is the whole library as one ES2015 module, rebuilt from the sources on every push. Pin a commit or a version in production.</p>
+        </div>
+      </div>
+      <div class="install">
+        <div>
+          <div class="snippet"><header><span>jsDelivr, from GitHub</span><button type="button" data-copy>copy</button></header><pre data-code>&lt;script type="module"&gt;
+  import { crypto } from 'https://cdn.jsdelivr.net/gh/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm@main/.es6/index.js';
+
+  const hash = await crypto.subtle.digest('SHA-256', [0x61, 0x62, 0x63]);
+&lt;/script&gt;</pre></div>
+          <p class="note">Replace <code>@main</code> with a commit, <code>@&lt;sha&gt;</code>, so the file never changes under you.</p>
+        </div>
+        <div>
+          <div class="snippet"><header><span>npm</span><button type="button" data-copy>copy</button></header><pre data-code>npm install @slnknrr/crypto-lib.js
+
+import { crypto as polyfill } from '@slnknrr/crypto-lib.js';
+
+// the native implementation where it exists
+const webcrypto = globalThis.crypto &amp;&amp; globalThis.crypto.subtle ? globalThis.crypto : polyfill;</pre></div>
+          <p class="note"><code>globalThis.crypto</code> is not replaced: the library only exports <code>crypto</code>, <code>SubtleCrypto</code> and <code>CryptoKey</code>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="differences">
+    <div class="wrap">
+      <div class="head">
+        <div class="num">05 · Differences</div>
+        <div>
+          <h2>Where it differs from the native API.</h2>
+          <p>Read this before you use it for anything that matters. The full list is in the README.</p>
+        </div>
+      </div>
+      <div class="diffs">
+        <div><h3>Randomness</h3><p>A 64-bit LCG, seeded once from a native <code>getRandomValues</code> where there is one (it works without HTTPS too), <code>Math.random</code> and the clock. Its state is shared by every copy of the library on the page.</p></div>
+        <div><h3>ECDSA nonces</h3><p>Deterministic, RFC 6979: signatures do not depend on the generator. Every verifier accepts them.</p></div>
+        <div><h3>Key material</h3><p>It lives in the key object. <code>extractable: false</code> is honoured by <code>exportKey</code> and <code>wrapKey</code>, but code on the page can read the bytes.</p></div>
+        <div><h3>The specification wins</h3><p>Where engines disagree (strict JWK base64url, trailing DER bytes, the <code>raw-secret</code> and <code>raw-public</code> aliases), the library follows the text of the specification.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>crypto-lib.js · MIT · © 2026 Yury Slinkin</span>
+    <span><a href="https://github.com/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm">GitHub</a> · <a href="https://www.npmjs.com/package/@slnknrr/crypto-lib.js">npm</a> · build <span id="build">{{BUILD}}</span></span>
+  </div>
+</footer>
+
+<script type="module">
+  // ---------- the library: inlined by the Pages build, or the module next to this page
+  const inline = document.getElementById('cryptolib');
+  const source = inline ? inline.textContent : await fetch('.es6/index.js').then(r => r.text());
+  const lib = await import(inline ? URL.createObjectURL(new Blob([source], { type: 'text/javascript' })) : './.es6/index.js');
+  const poly = lib.crypto, subtle = poly.subtle;
+  const native = window.isSecureContext && window.crypto && window.crypto.subtle ? window.crypto.subtle : null;
+
+  const $ = id => document.getElementById(id);
+  const enc = s => new TextEncoder().encode(s);
+  const hex = b => Array.from(new Uint8Array(b), x => (x < 16 ? '0' : '') + x.toString(16)).join('');
+  const short = (h, n = 64) => h.length > n ? h.slice(0, n / 2) + '…' + h.slice(-n / 4) : h;
+  const ms = t => t < 10 ? t.toFixed(1) + ' ms' : t < 2000 ? Math.round(t) + ' ms' : (t / 1000).toFixed(1) + ' s';
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  async function timed(f) { const t = performance.now(); const r = await f(); return [r, performance.now() - t]; }
+  const tick = () => new Promise(r => setTimeout(r, 30));
+
+  // ---------- this page's context
+  $('ctx-host').textContent = location.protocol + '//' + (location.host || 'file');
+  $('ctx-secure').innerHTML = window.isSecureContext ? '<span class="yes">yes</span>' : '<span class="no">no</span>';
+  $('ctx-native').innerHTML = native ? '<span class="yes">available</span>' : '<span class="no">undefined</span>';
+  let compared = 0;
+  function counted() { $('ctx-compared').textContent = ++compared; }
+  (window.CompressionStream
+    ? new Response(new Blob([source]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(b => (b.byteLength / 1024).toFixed(0) + ' KB')
+    : Promise.resolve((source.length / 1024).toFixed(0) + ' KB raw')
+  ).then(v => { $('f-size').textContent = v; $('ctx-lib').innerHTML = '<span class="yes">' + (/crypto-lib\.js ([0-9.]+)/.exec(source) || [, ''])[1] + '</span> · ' + v; });
+
+  // ---------- output helpers
+  function rows(el, list) {
+    el.innerHTML = list.map(r => `<div class="row${r[3] ? ' head' : ''}"><span>${esc(r[0])}</span><span>${r[1]}</span><i>${r[2] || ''}</i></div>`).join('');
+  }
+  function verdict(el, kind, text) {
+    const label = { same: 'native agrees', diff: 'native differs', na: 'not compared', wait: 'checking' }[kind];
+    el.className = 'verdict ' + kind;
+    el.innerHTML = `<b>${label}</b><span>${text}</span>`;
+    if (kind === 'same' || kind === 'diff') counted();
+  }
+  // run f against the native implementation: null when this browser has none or does not know the algorithm
+  async function onNative(f) {
+    if (!native) return { none: 'this page has no native crypto.subtle (not a secure context)' };
+    try { return { value: await f(native) }; }
+    catch (e) { return { none: `this browser's crypto.subtle: ${e.name}` }; }
+  }
+  function busy(btn, f) {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true; await tick();
+      try { await f(); } catch (e) { console.error(e); } finally { btn.disabled = false; }
+    });
+  }
+  // the shown source: a template with <b data-…> slots, filled, then highlighted
+  function code(id, map) {
+    const pre = document.querySelector(`#${id} pre[data-code]`);
+    if (!pre.tpl) pre.tpl = pre.innerHTML;
+    const t = document.createElement('pre');
+    t.innerHTML = pre.tpl;
+    for (const k in map) t.querySelectorAll(`[data-${k}]`).forEach(b => { b.textContent = map[k]; });
+    pre.textContent = t.textContent;
+    highlight(pre);
+  }
+
+  // ---------- 01 hashes
+  function digestParams(a) { return /SHAKE|KT/.test(a) ? { name: a, outputLength: 256 } : a; }
+  const show = a => typeof a === 'string' ? `'${a}'` : `{ name: '${a.name}', outputLength: ${a.outputLength} }`;
+  let dseq = 0;
+  async function runDigest() {
+    const n = ++dseq, a = digestParams($('d-alg').value), data = enc($('d-text').value);
+    code('ex-digest', { alg: show(a) });
+    const [h, t] = await timed(() => subtle.digest(a, data));
+    if (n !== dseq) return;
+    rows($('d-out'), [['algorithm', esc(typeof a === 'string' ? a : a.name), ''], ['input', data.length + ' bytes', ''], ['digest', hex(h), ms(t)]]);
+    const r = await onNative(s => s.digest(a, data));
+    if (n !== dseq) return;
+    if (r.none) verdict($('d-verdict'), 'na', r.none);
+    else verdict($('d-verdict'), hex(r.value) === hex(h) ? 'same' : 'diff', hex(r.value) === hex(h) ? 'the native digest is the same, byte for byte' : 'native: ' + hex(r.value));
+  }
+  $('d-alg').addEventListener('change', runDigest);
+  $('d-text').addEventListener('input', runDigest);
+
+  // ---------- 02 aead
+  async function runAead() {
+    const name = $('a-alg').value, gen = name === 'ChaCha20-Poly1305' ? name : { name, length: 256 };
+    code('ex-aead', { alg: typeof gen === 'string' ? `'${gen}'` : `{ name: '${name}', length: 256 }`, name: `'${name}'` });
+    const data = enc($('a-text').value);
+    const [key, tg] = await timed(() => subtle.generateKey(gen, true, ['encrypt', 'decrypt']));
+    const iv = poly.getRandomValues(new Uint8Array(12));
+    const [sealed, te] = await timed(() => subtle.encrypt({ name, iv }, key, data));
+    const [opened, td] = await timed(() => subtle.decrypt({ name, iv }, key, sealed));
+    const raw = await subtle.exportKey('raw-secret', key);
+    rows($('a-out'), [
+      ['key', hex(raw), ms(tg)], ['iv', hex(iv), ''],
+      ['ciphertext + tag', short(hex(sealed), 96), ms(te)],
+      ['decrypted', esc(new TextDecoder().decode(opened)), ms(td)],
+    ]);
+    const fmt = name === 'AES-GCM' ? 'raw' : 'raw-secret';
+    const r = await onNative(async s => new TextDecoder().decode(await s.decrypt({ name, iv }, await s.importKey(fmt, raw, name, false, ['decrypt']), sealed)));
+    if (r.none) verdict($('a-verdict'), 'na', r.none);
+    else verdict($('a-verdict'), r.value === $('a-text').value ? 'same' : 'diff', `the browser opened the library's ciphertext: "${esc(r.value)}"`);
+  }
+  busy($('a-run'), runAead);
+  $('a-alg').addEventListener('change', runAead);
+
+  // ---------- 03 kem
+  async function runKem() {
+    const alg = $('k-alg').value, msg = $('k-text').value;
+    code('ex-kem', { alg: `'${alg}'` });
+    const [alice, tg] = await timed(() => subtle.generateKey(alg, true, ['encapsulateKey', 'decapsulateKey']));
+    const pub = await subtle.exportKey('raw-public', alice.publicKey);
+    const [b, te] = await timed(() => subtle.encapsulateKey(alg, alice.publicKey, 'AES-GCM', true, ['encrypt']));
+    const iv = poly.getRandomValues(new Uint8Array(12));
+    const sealed = await subtle.encrypt({ name: 'AES-GCM', iv }, b.sharedKey, enc(msg));
+    const [key, td] = await timed(() => subtle.decapsulateKey(alg, alice.privateKey, b.ciphertext, 'AES-GCM', true, ['decrypt']));
+    const opened = new TextDecoder().decode(await subtle.decrypt({ name: 'AES-GCM', iv }, key, sealed));
+    const kb = hex(await subtle.exportKey('raw', b.sharedKey)), ka = hex(await subtle.exportKey('raw', key));
+    $('k-alice').innerHTML = `<li>generateKey <i>${ms(tg)}</i></li><li>sends the public key <i>${pub.byteLength} B</i></li><li>decapsulateKey <i>${ms(td)}</i></li><li>reads "${esc(opened)}"</li>`;
+    $('k-bob').innerHTML = `<li>encapsulateKey <i>${ms(te)}</i></li><li>encrypts the message with the shared key</li><li>sends the ciphertext <i>${b.ciphertext.byteLength} B</i> + message <i>${sealed.byteLength} B</i></li>`;
+    rows($('k-out'), [['Bob\'s AES key', kb, ''], ['Alice\'s AES key', ka, ka === kb ? '<span class="yes">same</span>' : '<span class="no">differs</span>']]);
+    const seed = await subtle.exportKey('raw-seed', alice.privateKey);
+    const r = await onNative(async s => hex(await s.decapsulateBits(alg, await s.importKey('raw-seed', seed, alg, false, ['decapsulateBits']), b.ciphertext)));
+    if (r.none) verdict($('k-verdict'), 'na', r.none);
+    else verdict($('k-verdict'), r.value === kb ? 'same' : 'diff', 'the browser decapsulated the library\'s ciphertext to the same key');
+  }
+  busy($('k-run'), runKem);
+  $('k-alg').addEventListener('change', runKem);
+
+  // ---------- 04 signatures
+  const SIG = {
+    'Ed25519': { gen: 'Ed25519', op: 'Ed25519', imp: 'Ed25519' },
+    'ECDSA P-256': { gen: { name: 'ECDSA', namedCurve: 'P-256' }, op: { name: 'ECDSA', hash: 'SHA-256' }, imp: { name: 'ECDSA', namedCurve: 'P-256' } },
+    'Ed448': { gen: 'Ed448', op: 'Ed448', imp: 'Ed448' },
+    'RSA-PSS 2048': { gen: { name: 'RSA-PSS', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, op: { name: 'RSA-PSS', saltLength: 32 }, imp: { name: 'RSA-PSS', hash: 'SHA-256' } },
+  };
+  const lit = v => typeof v === 'string' ? `'${v}'` : '{ ' + Object.keys(v).map(k => `${k}: ${v[k] instanceof Uint8Array ? `new Uint8Array([${v[k]}])` : typeof v[k] === 'string' ? `'${v[k]}'` : v[k]}`).join(', ') + ' }';
+  async function runSign() {
+    const which = $('s-alg').value, s = SIG[which] || { gen: which, op: which, imp: which };
+    code('ex-sign', { alg: lit(s.gen), params: lit(s.op) });
+    const data = enc($('s-text').value), bad = Uint8Array.from(data);
+    bad[0] ^= 1;
+    const [k, tg] = await timed(() => subtle.generateKey(s.gen, true, ['sign', 'verify']));
+    const [sig, ts] = await timed(() => subtle.sign(s.op, k.privateKey, data));
+    const [ok, tv] = await timed(() => subtle.verify(s.op, k.publicKey, sig, data));
+    const tampered = await subtle.verify(s.op, k.publicKey, sig, bad);
+    const spki = await subtle.exportKey('spki', k.publicKey);
+    rows($('s-out'), [
+      ['generateKey', `public key ${spki.byteLength} B (SPKI)`, ms(tg)],
+      ['sign', `${sig.byteLength} B · ${short(hex(sig), 48)}`, ms(ts)],
+      ['verify', ok ? '<span class="yes">true</span>' : '<span class="no">false</span>', ms(tv)],
+      ['one bit flipped', tampered ? '<span class="no">true</span>' : '<span class="yes">false</span>', ''],
+    ]);
+    const r = await onNative(async n => n.verify(s.op, await n.importKey('spki', spki, s.imp, false, ['verify']), sig, data));
+    if (r.none) verdict($('s-verdict'), 'na', r.none);
+    else verdict($('s-verdict'), r.value ? 'same' : 'diff', `the browser verified the library's signature: ${r.value}`);
+  }
+  busy($('s-run'), runSign);
+  $('s-alg').addEventListener('change', () => $('s-run').click());
+
+  // ---------- 05 passwords
+  async function runKdf() {
+    const v = $('p-alg').value, argon = v.indexOf('argon2') === 0;
+    const salt = enc('crypto-lib.js demo salt');
+    const params = argon
+      ? { name: 'Argon2id', nonce: salt, memory: v === 'argon2' ? 19456 : 4096, passes: v === 'argon2' ? 2 : 3, parallelism: 1 }
+      : { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: v === 'pbkdf2' ? 100000 : 10000 };
+    const fmt = argon ? 'raw-secret' : 'raw', name = params.name;
+    code('ex-kdf', {
+      alg: `'${name}'`,
+      params: argon ? `{\n  name: 'Argon2id', nonce: salt,\n  memory: ${params.memory}, passes: ${params.passes}, parallelism: 1,\n}` : `{ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ${params.iterations} }`,
+    });
+    const pw = await subtle.importKey(fmt, enc($('p-text').value), name, false, ['deriveBits']);
+    const [bits, t] = await timed(() => subtle.deriveBits(params, pw, 256));
+    rows($('p-out'), [['algorithm', esc(name), ''], ['salt', esc('"crypto-lib.js demo salt"'), ''], ['256 bits', hex(bits), ms(t)]]);
+    verdict($('p-verdict'), 'wait', 'the browser is deriving the same bits…');
+    const r = await onNative(async s => hex(await s.deriveBits(params, await s.importKey(fmt, enc($('p-text').value), name, false, ['deriveBits']), 256)));
+    if (r.none) verdict($('p-verdict'), 'na', r.none);
+    else verdict($('p-verdict'), r.value === hex(bits) ? 'same' : 'diff', r.value === hex(bits) ? 'the native bits are the same' : 'native: ' + r.value);
+  }
+  busy($('p-run'), runKdf);
+
+  // ---------- 06 sync
+  $('u-run').addEventListener('click', () => {
+    const t = performance.now(), list = [0, 1, 2, 3, 4].map(() => poly.randomUUID());
+    $('u-out').textContent = list.join('\n') + `\n\n// ${ms(performance.now() - t)}, no promise`;
+  });
+  $('u-bytes').addEventListener('click', () => {
+    const a = poly.getRandomValues(new Array(8).fill(0));
+    $('u-out').textContent = `crypto.getRandomValues(new Array(8).fill(0))\n// [ ${a.join(', ')} ]\n\nArray.isArray(result) // ${Array.isArray(a)}`;
+  });
+
+  // ---------- 03 algorithms: answers of supports()
+  const SC = lib.SubtleCrypto, NSC = native && typeof window.SubtleCrypto.supports === 'function' ? window.SubtleCrypto : null;
+  $('native-supports').textContent = NSC ? '' : native ? '· this browser has no SubtleCrypto.supports(): chips are filled by a try with the native method' : '· this page has no native crypto.subtle';
+  const iv = new Uint8Array(12);
+  const RSA = { modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' };
+  const kem = n => [n, 'key encapsulation', [['generateKey', n], ['encapsulateKey', n, 'AES-GCM'], ['decapsulateBits', n], ['getPublicKey', n], ['importKey', n]]];
+  const sig = (n, fam) => [n, fam, [['generateKey', n], ['sign', n], ['verify', n], ['getPublicKey', n], ['importKey', n]]];
+  const hash = (n, p) => [n, 'hash', [['digest', p || n]]];
+  const aead = (n, fam, gen, op) => [n, fam, [['generateKey', gen], ['encrypt', op], ['decrypt', op], ['wrapKey', op], ['importKey', n]]];
+  const GROUPS = [
+    ['Web Cryptography API', [
+      ['RSASSA-PKCS1-v1_5', 'signature', [['generateKey', Object.assign({ name: 'RSASSA-PKCS1-v1_5' }, RSA)], ['sign', 'RSASSA-PKCS1-v1_5'], ['verify', 'RSASSA-PKCS1-v1_5'], ['getPublicKey', 'RSASSA-PKCS1-v1_5']]],
+      ['RSA-PSS', 'signature', [['generateKey', Object.assign({ name: 'RSA-PSS' }, RSA)], ['sign', { name: 'RSA-PSS', saltLength: 32 }], ['verify', { name: 'RSA-PSS', saltLength: 32 }], ['getPublicKey', 'RSA-PSS']]],
+      ['RSA-OAEP', 'encryption', [['generateKey', Object.assign({ name: 'RSA-OAEP' }, RSA)], ['encrypt', 'RSA-OAEP'], ['decrypt', 'RSA-OAEP'], ['wrapKey', 'RSA-OAEP'], ['getPublicKey', 'RSA-OAEP']]],
+      ['ECDSA', 'signature · P-256, P-384, P-521', [['generateKey', { name: 'ECDSA', namedCurve: 'P-256' }], ['sign', { name: 'ECDSA', hash: 'SHA-256' }], ['verify', { name: 'ECDSA', hash: 'SHA-256' }], ['getPublicKey', 'ECDSA']]],
+      ['ECDH', 'key agreement · P-256, P-384, P-521', [['generateKey', { name: 'ECDH', namedCurve: 'P-256' }], ['deriveBits', { name: 'ECDH', public: 'peer:ECDH' }, 256], ['getPublicKey', 'ECDH']]],
+      sig('Ed25519', 'signature'),
+      ['X25519', 'key agreement', [['generateKey', 'X25519'], ['deriveBits', { name: 'X25519', public: 'peer:X25519' }, 256], ['getPublicKey', 'X25519'], ['importKey', 'X25519']]],
+      sig('Ed448', 'signature'),
+      ['X448', 'key agreement', [['generateKey', 'X448'], ['deriveBits', { name: 'X448', public: 'peer:X448' }, 448], ['getPublicKey', 'X448'], ['importKey', 'X448']]],
+      ['AES-GCM', 'authenticated encryption', [['generateKey', { name: 'AES-GCM', length: 256 }], ['encrypt', { name: 'AES-GCM', iv }], ['decrypt', { name: 'AES-GCM', iv }], ['wrapKey', { name: 'AES-GCM', iv }], ['importKey', 'AES-GCM']]],
+      ['AES-CBC, AES-CTR', 'encryption', [['generateKey', { name: 'AES-CBC', length: 256 }], ['encrypt', { name: 'AES-CBC', iv: new Uint8Array(16) }], ['encrypt', { name: 'AES-CTR', counter: new Uint8Array(16), length: 64 }], ['importKey', 'AES-CTR']]],
+      ['AES-KW', 'key wrapping', [['generateKey', { name: 'AES-KW', length: 256 }], ['wrapKey', 'AES-KW'], ['unwrapKey', 'AES-KW'], ['importKey', 'AES-KW']]],
+      ['HMAC', 'message authentication', [['generateKey', { name: 'HMAC', hash: 'SHA-256' }], ['sign', 'HMAC'], ['verify', 'HMAC'], ['importKey', { name: 'HMAC', hash: 'SHA-256' }]]],
+      ['SHA-1, SHA-256, SHA-384, SHA-512', 'hash', [['digest', 'SHA-1'], ['digest', 'SHA-256'], ['digest', 'SHA-384'], ['digest', 'SHA-512']]],
+      ['HKDF', 'key derivation', [['deriveBits', { name: 'HKDF', hash: 'SHA-256', salt: iv, info: iv }, 256], ['deriveKey', { name: 'HKDF', hash: 'SHA-256', salt: iv, info: iv }, { name: 'AES-GCM', length: 256 }], ['importKey', 'HKDF']]],
+      ['PBKDF2', 'password-based key derivation', [['deriveBits', { name: 'PBKDF2', hash: 'SHA-256', salt: iv, iterations: 1000 }, 256], ['deriveKey', { name: 'PBKDF2', hash: 'SHA-256', salt: iv, iterations: 1000 }, { name: 'AES-GCM', length: 256 }], ['importKey', 'PBKDF2']]],
+    ]],
+    ['Modern Algorithms draft', [
+      kem('ML-KEM-512'), kem('ML-KEM-768'), kem('ML-KEM-1024'),
+      kem('MLKEM768-X25519'), kem('MLKEM768-P256'), kem('MLKEM1024-P384'),
+      sig('ML-DSA-44', 'post-quantum signature'), sig('ML-DSA-65', 'post-quantum signature'), sig('ML-DSA-87', 'post-quantum signature'),
+      sig('SLH-DSA-SHA2-128f', 'hash-based signature · 12 parameter sets'),
+      aead('AES-OCB', 'authenticated encryption', { name: 'AES-OCB', length: 256 }, { name: 'AES-OCB', iv }),
+      aead('ChaCha20-Poly1305', 'authenticated encryption', 'ChaCha20-Poly1305', { name: 'ChaCha20-Poly1305', iv }),
+      ['KMAC128, KMAC256', 'message authentication', [['generateKey', 'KMAC128'], ['sign', { name: 'KMAC128', outputLength: 256 }], ['sign', { name: 'KMAC256', outputLength: 512 }], ['importKey', 'KMAC256']]],
+      ['SHA3-256, SHA3-384, SHA3-512', 'hash', [['digest', 'SHA3-256'], ['digest', 'SHA3-384'], ['digest', 'SHA3-512']]],
+      ['cSHAKE, TurboSHAKE, KT', 'extendable-output hash', [['digest', { name: 'cSHAKE128', outputLength: 256 }], ['digest', { name: 'TurboSHAKE128', outputLength: 256 }], ['digest', { name: 'KT128', outputLength: 256 }], ['digest', { name: 'KT256', outputLength: 512 }]]],
+      ['Argon2d, Argon2i, Argon2id', 'memory-hard password hashing', [['deriveBits', { name: 'Argon2id', nonce: new Uint8Array(16), memory: 64, passes: 1, parallelism: 1 }, 256], ['deriveKey', { name: 'Argon2i', nonce: new Uint8Array(16), memory: 64, passes: 1, parallelism: 1 }, { name: 'AES-GCM', length: 256 }], ['importKey', 'Argon2d']]],
+    ]],
+  ];
+  const PEER = { ECDH: { name: 'ECDH', namedCurve: 'P-256' }, X25519: 'X25519', X448: 'X448' }, peers = new Map([[SC, {}], [NSC, {}]]);
+  for (const n in PEER) {
+    peers.get(SC)[n] = (await subtle.generateKey(PEER[n], false, ['deriveBits'])).publicKey;
+    if (NSC) try { peers.get(NSC)[n] = (await native.generateKey(PEER[n], false, ['deriveBits'])).publicKey; } catch (e) {}
+  }
+  function supportsSafe(C, op, a, x) {
+    if (a && typeof a.public === 'string') a = Object.assign({}, a, { public: peers.get(C)[a.public.slice(5)] });
+    try { return !!C.supports(op, a, x); } catch (e) { return false; }
+  }
+  $('algos').innerHTML = GROUPS.map(([title, list]) => `<div class="group-title">${title}</div><div class="algos">` + list.map(([n, fam, ops]) => {
+    return `<article><h3>${esc(n)}</h3><span class="fam">${esc(fam)}</span><div class="chips">` + ops.map(([op, a, x]) => {
+      const on = supportsSafe(SC, op, a, x), nat = on && NSC && supportsSafe(NSC, op, a, x);
+      const label = /, /.test(n) || op === 'digest' ? op + ' · ' + (typeof a === 'string' ? a : a.name) : op;
+      return `<span class="${nat ? 'nat' : on ? 'on' : ''}" title="supports('${op}', ${esc(lit(a))}${x === undefined ? '' : ', ' + esc(typeof x === 'object' ? lit(x) : x)})">${esc(label)}</span>`;
+    }).join('') + '</div></article>';
+  }).join('') + '</div>').join('');
+
+  // ---------- supports(): ask your own
+  function parseArg(s) {
+    s = s.trim();
+    if (!s) return undefined;
+    if (/^[0-9]+$/.test(s)) return +s;
+    if (/^[{'"]/.test(s)) {
+      try { return Function('"use strict"; return (' + s + ')')(); } catch (e) { return { error: e.message }; }
+    }
+    return s;
+  }
+  function ask() {
+    const op = $('q-op').value, a = parseArg($('q-alg').value), x = parseArg($('q-extra').value);
+    if (a && a.error || x && x.error) { rows($('q-out'), [['error', esc((a && a.error) || x.error), '']]); return; }
+    const mine = supportsSafe(SC, op, a, x);
+    const theirs = NSC ? (supportsSafe(NSC, op, a, x) ? '<span class="yes">true</span>' : '<span class="no">false</span>') : `<span class="na">${native ? 'no supports() in this browser' : 'no native crypto.subtle'}</span>`;
+    rows($('q-out'), [['crypto-lib.js', mine ? '<span class="yes">true</span>' : '<span class="no">false</span>', ''], ['this browser', theirs, '']]);
+  }
+  ['q-op', 'q-alg', 'q-extra'].forEach(id => $(id).addEventListener('input', ask));
+  ask();
+
+  // ---------- code: highlight and copy
+  function highlight(pre) {
+    const text = pre.textContent;
+    pre.innerHTML = text.replace(/(\/\/[^\n]*)|('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")|\b(import|from|const|await|new|true|false|let|return)\b|\b([0-9]+)\b|\b([a-zA-Z]+)(?=\()|([&<>])/g,
+      (m, com, str, kw, num, fn, ch) => com ? `<span class="t-com">${esc(com)}</span>` : str ? `<span class="t-str">${esc(str)}</span>` : kw ? `<span class="t-kw">${kw}</span>` : num ? `<span class="t-num">${num}</span>` : fn ? `<span class="t-fn">${fn}</span>` : esc(ch));
+  }
+  document.querySelectorAll('.snippet pre[data-code]').forEach(highlight);
+  document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', () => {
+    const pre = btn.closest('.ex, .snippet').querySelector('pre');
+    navigator.clipboard.writeText(pre.textContent).then(() => { btn.textContent = 'copied'; setTimeout(() => { btn.textContent = 'copy'; }, 1200); }, () => {});
+  }));
+
+  // ---------- theme
+  $('theme').addEventListener('click', () => {
+    const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem('cryptolib-theme', t); } catch (e) {}
+  });
+  if ($('build').textContent.indexOf('{{') === 0) $('build').textContent = 'dev';
+
+  // ---------- first run of every example
+  await runDigest();
+  for (const f of [runAead, runKem, runSign, runKdf]) { await tick(); await f(); }
+  $('u-run').click();
+</script>
+</body>
+</html>
