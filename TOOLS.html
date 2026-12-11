@@ -6,14 +6,20 @@
 <title>crypto-lib.js tools — hashes, encryption, keys and passwords in the page</title>
 <meta name="description" content="Hash, encrypt, sign, exchange keys and generate passwords in the browser with crypto-lib.js, the Web Crypto API in plain JavaScript. Nothing leaves the page.">
 <link rel="canonical" href="https://slnknrr-dev.github.io/cryptojs-lib-in-javascript-for-frontend-and-pm_npm/tools.html">
+<!--online-->
 <script>
   // This page lives on GitHub Pages. Opened anywhere else (a local file, a raw view) it sends you there.
-  // Add ?dev to the address to look at it locally.
+  // Add ?dev to the address to look at it locally. Local builds and offline copies have no such block.
   (function () {
     var home = 'https://slnknrr-dev.github.io/cryptojs-lib-in-javascript-for-frontend-and-pm_npm/tools.html';
     if (location.host === 'slnknrr-dev.github.io' || /[?&]dev\b/.test(location.search)) return;
     location.replace(home + location.hash);
   })();
+  // On GitHub Pages a service worker keeps both pages for use without a network.
+  if (location.host === 'slnknrr-dev.github.io' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+<!--/online-->
+<script>
   (function () {
     var q = /[?&]theme=(light|dark)\b/.exec(location.search), t = q ? q[1] : null;
     if (!t) try { t = localStorage.getItem('cryptolib-theme'); } catch (e) {}
@@ -55,8 +61,9 @@
   .tabs button:hover { color: var(--fg); }
   .tabs button[aria-selected="true"] { color: var(--fg); box-shadow: inset 0 -2px 0 var(--accent); }
   .bar .end { margin-left: auto; display: flex; gap: 8px; }
-  .iconbtn { background: none; border: 1px solid var(--line); color: var(--fg); height: 34px; min-width: 34px; padding: 0 10px; cursor: pointer; font: 14px var(--sans); display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+  .iconbtn { background: none; border: 1px solid var(--line); color: var(--fg); height: 34px; min-width: 34px; padding: 0 10px; cursor: pointer; font: 14px var(--sans); display: inline-flex; align-items: center; gap: 8px; text-decoration: none; white-space: nowrap; }
   .iconbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .iconbtn:disabled { opacity: .6; cursor: progress; }
 
   /* context strip */
   .strip { border-bottom: 1px solid var(--line); background: var(--bg2); font: 12px/1.4 var(--mono); color: var(--muted); }
@@ -171,6 +178,12 @@
   footer .wrap { display: flex; gap: 24px; flex-wrap: wrap; justify-content: space-between; }
   footer a { color: var(--muted); }
 
+  /* the tabs move under the logo and the buttons before the bar runs out of room */
+  @media (max-width: 1100px) {
+    .bar .wrap { flex-wrap: wrap; height: auto; padding-top: 10px; gap: 10px; }
+    .tabs { order: 3; width: 100%; margin: 0; overflow-x: auto; }
+    .tabs button { padding: 12px 12px; }
+  }
   @media (max-width: 1000px) {
     .work { grid-template-columns: 1fr; }
     .side { position: static; }
@@ -178,9 +191,6 @@
   }
   @media (max-width: 760px) {
     .wrap { padding: 0 16px; }
-    .bar .wrap { flex-wrap: wrap; height: auto; padding-top: 10px; gap: 10px; }
-    .tabs { order: 3; width: 100%; margin: 0; overflow-x: auto; }
-    .tabs button { padding: 12px 12px; }
     .grid2, .grid3 { grid-template-columns: 1fr; }
     .tbl .name { width: 110px; }
   }
@@ -190,7 +200,7 @@
 
 <div class="bar">
   <div class="wrap">
-    <a class="logo" id="home" href="./">crypto<b>-lib</b>.js <span>/ tools</span></a>
+    <a class="logo" id="home" data-page="demo" href="index.html">crypto<b>-lib</b>.js <span>/ tools</span></a>
     <nav class="tabs" role="tablist" aria-label="Tools">
       <button role="tab" data-tab="hashing" aria-selected="true">Hashing</button>
       <button role="tab" data-tab="encryption" aria-selected="false">Encryption</button>
@@ -198,7 +208,8 @@
       <button role="tab" data-tab="passwords" aria-selected="false">Passwords</button>
     </nav>
     <div class="end">
-      <a class="iconbtn" id="demo" href="./">Demo</a>
+      <a class="iconbtn" id="demo" data-page="demo" href="index.html">Demo</a>
+      <!--online--><button class="iconbtn" id="offline" type="button" title="Save this page as one HTML file that works without a network">Offline copy</button><!--/online-->
       <a class="iconbtn" href="https://github.com/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm">GitHub</a>
       <button class="iconbtn" id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
     </div>
@@ -425,7 +436,7 @@
 <footer>
   <div class="wrap">
     <span>crypto-lib.js · MIT · © 2026 Yury Slinkin</span>
-    <span><a href="https://github.com/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm">GitHub</a> · <a href="https://www.npmjs.com/package/@slnknrr/crypto-lib.js">npm</a> · build <span id="build">{{BUILD}}</span></span>
+    <span><a data-page="demo" href="index.html">Demo</a> · <a href="https://github.com/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm">GitHub</a> · <a href="https://www.npmjs.com/package/@slnknrr/crypto-lib.js">npm</a> · build <span id="build">{{BUILD}}</span></span>
   </div>
 </footer>
 <div class="toast" id="toast" hidden></div>
@@ -526,8 +537,6 @@
   $('s-secure').innerHTML = window.isSecureContext ? '<span class="yes">yes</span>' : '<span class="no">no</span>';
   $('s-native').innerHTML = window.isSecureContext && window.crypto && window.crypto.subtle ? '<span class="yes">available</span>' : '<span class="no">undefined</span>';
   $('s-random').textContent = 'a 64-bit LCG seeded from ' + (window.crypto && window.crypto.getRandomValues ? 'crypto.getRandomValues' : 'Math.random and the clock');
-  const dev = /[?&]dev\b/.test(location.search);
-  if (dev) { $('home').href = $('demo').href = 'DEMO.html?dev'; }
 
   // ---------- tabs
   const TABS = ['hashing', 'encryption', 'keys', 'passwords'];
@@ -1243,6 +1252,58 @@
     } catch (e) { status(st, 'bad', why(e)); }
   });
   paintKdf();
+
+  // ---------- links between the pages, the offline copy
+  // Local builds and offline copies are this page without the blocks between the online markers
+  // (the redirect, the service worker, the Offline copy button); site.mjs does the same.
+  const PAGE = 'tools';
+  if (/[?&]dev\b/.test(location.search)) for (const a of document.querySelectorAll('[data-page]')) a.href = (a.dataset.page === 'demo' ? 'DEMO' : 'TOOLS') + '.html?dev';
+  if (document.documentElement.hasAttribute('data-offline')) $('build').insertAdjacentText('afterend', ' · offline copy');
+  function offlineCopy(html) {
+    const open = '<' + '!--online-->', close = '<' + '!--/online-->';
+    let out = '', i = 0;
+    for (;;) {
+      const a = html.indexOf(open, i), b = a < 0 ? -1 : html.indexOf(close, a);
+      if (b < 0) break;
+      out += html.slice(i, a);
+      i = b + close.length;
+      if (html[i] === '\n') i++;
+    }
+    return (out + html.slice(i))
+      .replace(/data-page="(demo|tools)" href="[^"]*"/g, (m, p) => 'data-page="' + p + '" href="crypto-lib.js-' + p + '.html"')
+      .replace('<html lang="en">', '<html lang="en" data-offline>');
+  }
+  // this page as served: from the network, else from the service worker's cache; a source page (?dev) gets the library put in
+  async function ownSource() {
+    let html;
+    try {
+      html = await fetch(location.href, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
+    } catch (e) {
+      const m = window.caches && await caches.match(location.origin + location.pathname.replace(/index\.html$/, ''));
+      if (!m) throw e;
+      html = await m.text();
+    }
+    const mark = '<' + '!-- {{LIBRARY}} -->';
+    if (html.indexOf(mark) >= 0) {
+      const lib = await fetch('.es6/index.js').then(r => r.text());
+      html = html.replace(mark, () => '<script type="text/plain" id="cryptolib">\n' + lib + '<' + '/script>').replace('{{' + 'BUILD}}', 'dev');
+    }
+    return html;
+  }
+  const offline = $('offline');
+  if (offline) offline.addEventListener('click', async () => {
+    offline.disabled = true;
+    try {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([offlineCopy(await ownSource())], { type: 'text/html' }));
+      a.download = 'crypto-lib.js-' + PAGE + '.html';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (e) {
+      offline.textContent = 'not available offline';
+      setTimeout(() => { offline.textContent = 'Offline copy'; }, 2000);
+    } finally { offline.disabled = false; }
+  });
 
   // ---------- theme, build, first run
   $('theme').addEventListener('click', () => {

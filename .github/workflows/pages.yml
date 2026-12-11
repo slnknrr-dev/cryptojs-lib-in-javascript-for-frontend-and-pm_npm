@@ -1,0 +1,45 @@
+name: pages
+
+# Builds .es6/index.js and the single-file pages (DEMO.html → index.html, TOOLS.html → tools.html, sw.js)
+# and publishes them to GitHub Pages. The bot commit of es6.yml starts no workflow, so the module is built here too.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Build .es6/index.js
+        run: node build.mjs
+      - name: Build the pages
+        run: node site.mjs pages
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

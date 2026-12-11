@@ -6,14 +6,20 @@
 <title>crypto-lib.js — crypto.subtle for pages without HTTPS</title>
 <meta name="description" content="The Web Crypto API in plain JavaScript, for pages served over plain http://. The same methods, parameters and errors as the original, the post-quantum algorithms included.">
 <link rel="canonical" href="https://slnknrr-dev.github.io/cryptojs-lib-in-javascript-for-frontend-and-pm_npm/">
+<!--online-->
 <script>
   // This page lives on GitHub Pages. Opened anywhere else (a local file, a raw view) it sends you there.
-  // Add ?dev to the address to look at it locally.
+  // Add ?dev to the address to look at it locally. Local builds and offline copies have no such block.
   (function () {
     var home = 'https://slnknrr-dev.github.io/cryptojs-lib-in-javascript-for-frontend-and-pm_npm/';
     if (location.host === 'slnknrr-dev.github.io' || /[?&]dev\b/.test(location.search)) return;
     location.replace(home);
   })();
+  // On GitHub Pages a service worker keeps both pages for use without a network.
+  if (location.host === 'slnknrr-dev.github.io' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+<!--/online-->
+<script>
   (function () {
     var q = /[?&]theme=(light|dark)\b/.exec(location.search), t = q ? q[1] : null;
     if (!t) try { t = localStorage.getItem('cryptolib-theme'); } catch (e) {}
@@ -49,13 +55,14 @@
 
   /* top bar */
   .bar { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-  .bar .wrap { display: flex; align-items: center; gap: 28px; height: 58px; }
-  .logo { font: 700 18px/1 var(--mono); color: var(--fg); text-decoration: none; letter-spacing: -.02em; }
+  .bar .wrap { display: flex; align-items: center; gap: 10px; height: 58px; }
+  .logo { font: 700 18px/1 var(--mono); color: var(--fg); text-decoration: none; letter-spacing: -.02em; white-space: nowrap; }
   .logo b { color: var(--accent); }
-  .bar nav { display: flex; gap: 22px; margin-left: auto; }
+  .bar nav { display: flex; gap: 22px; margin-left: auto; margin-right: 16px; }
+  .bar .iconbtn:disabled { opacity: .6; cursor: progress; }
   .bar nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
   .bar nav a:hover { color: var(--fg); }
-  .iconbtn { background: none; border: 1px solid var(--line); color: var(--fg); height: 34px; min-width: 34px; padding: 0 10px; cursor: pointer; font: 14px var(--sans); display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+  .iconbtn { background: none; border: 1px solid var(--line); color: var(--fg); height: 34px; min-width: 34px; padding: 0 10px; cursor: pointer; font: 14px var(--sans); display: inline-flex; align-items: center; gap: 8px; text-decoration: none; white-space: nowrap; }
   .iconbtn:hover { border-color: var(--accent); color: var(--accent); }
 
   /* hero */
@@ -167,12 +174,13 @@
   .ask select { width: 100%; }
 
   /* install */
-  .install { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .install { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+  .install > div { min-width: 0; }
   .snippet { border: 1px solid var(--line); background: var(--code-bg); }
   .snippet header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding: 0 0 0 16px; font: 12px var(--mono); color: var(--muted); }
   .snippet header button { background: none; border: 0; border-left: 1px solid var(--line); color: var(--muted); font: 12px var(--mono); padding: 10px 16px; cursor: pointer; }
   .snippet header button:hover { color: var(--accent); }
-  .snippet pre { margin: 0; padding: 16px 18px; overflow: auto; color: var(--code-fg); line-height: 1.6; }
+  .snippet pre { margin: 0; padding: 16px 18px; overflow: auto; color: var(--code-fg); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
   .note { color: var(--muted); font-size: 14.5px; margin: 14px 0 0; }
 
   /* differences */
@@ -195,9 +203,11 @@
     .src { border-right: 0; border-bottom: 1px solid var(--line); }
     .cases, .algos { grid-template-columns: 1fr 1fr; }
     .bar nav { display: none; }
+    .bar .push { margin-left: auto; }
     .split { grid-template-columns: 1fr; }
   }
   @media (max-width: 560px) {
+    .bar .gh { display: none; }
     .wrap { padding: 0 16px; }
     .facts { grid-template-columns: 1fr 1fr; }
     .cases, .algos { grid-template-columns: 1fr; }
@@ -218,7 +228,9 @@
       <a href="#install">Install</a>
       <a href="#differences">Differences</a>
     </nav>
-    <a class="iconbtn" href="https://github.com/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm">GitHub</a>
+    <a class="iconbtn push" data-page="tools" href="tools.html">Tools</a>
+    <!--online--><button class="iconbtn" id="offline" type="button" title="Save this page as one HTML file that works without a network">Offline copy</button><!--/online-->
+    <a class="iconbtn gh" href="https://github.com/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm">GitHub</a>
     <button class="iconbtn" id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
   </div>
 </div>
@@ -230,6 +242,7 @@
         <p class="eyebrow">Web Crypto API · ES2015 · no dependencies</p>
         <h1><code style="all:unset">crypto.subtle</code><br><em>without HTTPS.</em></h1>
         <p class="lead">Browsers hide <code>crypto.subtle</code> on pages served over plain <code>http://</code>. This is the same API in plain JavaScript: the same methods, parameters, key formats and errors, the post-quantum algorithms included.</p>
+        <p class="lead" style="font-size:16px;margin-top:14px">Hashes, encryption, keys and passwords on this library, in the page: <a data-page="tools" href="tools.html">the tools →</a></p>
       </div>
       <div class="context" aria-live="polite">
         <header><span>This page</span><span id="ctx-host"></span></header>
@@ -512,7 +525,7 @@ const webcrypto = globalThis.crypto &amp;&amp; globalThis.crypto.subtle ? global
 <footer>
   <div class="wrap">
     <span>crypto-lib.js · MIT · © 2026 Yury Slinkin</span>
-    <span><a href="https://github.com/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm">GitHub</a> · <a href="https://www.npmjs.com/package/@slnknrr/crypto-lib.js">npm</a> · build <span id="build">{{BUILD}}</span></span>
+    <span><a data-page="tools" href="tools.html">Tools</a> · <a href="https://github.com/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm">GitHub</a> · <a href="https://www.npmjs.com/package/@slnknrr/crypto-lib.js">npm</a> · build <span id="build">{{BUILD}}</span></span>
   </div>
 </footer>
 
@@ -793,6 +806,58 @@ const webcrypto = globalThis.crypto &amp;&amp; globalThis.crypto.subtle ? global
     const pre = btn.closest('.ex, .snippet').querySelector('pre');
     navigator.clipboard.writeText(pre.textContent).then(() => { btn.textContent = 'copied'; setTimeout(() => { btn.textContent = 'copy'; }, 1200); }, () => {});
   }));
+
+  // ---------- links between the pages, the offline copy
+  // Local builds and offline copies are this page without the blocks between the online markers
+  // (the redirect, the service worker, the Offline copy button); site.mjs does the same.
+  const PAGE = 'demo';
+  if (/[?&]dev\b/.test(location.search)) for (const a of document.querySelectorAll('[data-page]')) a.href = (a.dataset.page === 'demo' ? 'DEMO' : 'TOOLS') + '.html?dev';
+  if (document.documentElement.hasAttribute('data-offline')) $('build').insertAdjacentText('afterend', ' · offline copy');
+  function offlineCopy(html) {
+    const open = '<' + '!--online-->', close = '<' + '!--/online-->';
+    let out = '', i = 0;
+    for (;;) {
+      const a = html.indexOf(open, i), b = a < 0 ? -1 : html.indexOf(close, a);
+      if (b < 0) break;
+      out += html.slice(i, a);
+      i = b + close.length;
+      if (html[i] === '\n') i++;
+    }
+    return (out + html.slice(i))
+      .replace(/data-page="(demo|tools)" href="[^"]*"/g, (m, p) => 'data-page="' + p + '" href="crypto-lib.js-' + p + '.html"')
+      .replace('<html lang="en">', '<html lang="en" data-offline>');
+  }
+  // this page as served: from the network, else from the service worker's cache; a source page (?dev) gets the library put in
+  async function ownSource() {
+    let html;
+    try {
+      html = await fetch(location.href, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
+    } catch (e) {
+      const m = window.caches && await caches.match(location.origin + location.pathname.replace(/index\.html$/, ''));
+      if (!m) throw e;
+      html = await m.text();
+    }
+    const mark = '<' + '!-- {{LIBRARY}} -->';
+    if (html.indexOf(mark) >= 0) {
+      const lib = await fetch('.es6/index.js').then(r => r.text());
+      html = html.replace(mark, () => '<script type="text/plain" id="cryptolib">\n' + lib + '<' + '/script>').replace('{{' + 'BUILD}}', 'dev');
+    }
+    return html;
+  }
+  const offline = $('offline');
+  if (offline) offline.addEventListener('click', async () => {
+    offline.disabled = true;
+    try {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([offlineCopy(await ownSource())], { type: 'text/html' }));
+      a.download = 'crypto-lib.js-' + PAGE + '.html';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (e) {
+      offline.textContent = 'not available offline';
+      setTimeout(() => { offline.textContent = 'Offline copy'; }, 2000);
+    } finally { offline.disabled = false; }
+  });
 
   // ---------- theme
   $('theme').addEventListener('click', () => {

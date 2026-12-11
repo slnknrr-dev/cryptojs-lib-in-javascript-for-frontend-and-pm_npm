@@ -157,9 +157,25 @@ crypto/subtle/.<method>.js   the 17 subtle methods: encrypt, decrypt, sign, veri
 crypto/subtle/<algorithm>.js one file per algorithm, named as in the specification
 crypto/subtle/bn.js, der.js, jwk.js, akp.js, aes.js, rsa.js, ec.js, keccak.js   shared primitives
 .es6/index.js            everything above as one ES2015 module, built by CI
+DEMO.html, TOOLS.html    the demo page and the tools page (hashes, encryption, keys, passwords)
+site.mjs                 builds them as single files, with .es6/index.js inside
 ```
 
 The sources use only ES2015 built-ins. `.es6/index.js` is rebuilt on every push by `.github/workflows/es6.yml` (`npm run build`). The build lowers the syntax to ES2015, rejects any newer built-in, and runs a smoke test on the result.
+
+## Demo and tools
+
+`DEMO.html` and `TOOLS.html` run on the library and check their results against the browser's own `crypto.subtle` where it has one. `.github/workflows/pages.yml` publishes them to GitHub Pages as `index.html` and `tools.html`, with a service worker that keeps both working without a network after the first visit.
+
+Each page is one HTML file with the library inside. Its **Offline copy** button saves it as such a file, to open from the disk. The same files, built locally:
+
+```
+npm run demo     # dist/crypto-lib.js-demo.html
+npm run tools    # dist/crypto-lib.js-tools.html
+npm run site     # both
+```
+
+(`node --run site` works as well.) Run `npm run build` first when the sources changed.
 
 ## License
 
