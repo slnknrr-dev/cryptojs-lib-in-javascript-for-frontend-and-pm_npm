@@ -2,6 +2,8 @@
 
 The Web Crypto API for pages without HTTPS, including the post-quantum algorithms of the "Modern Algorithms" draft.
 
+**[Demo](https://slnknrr-dev.github.io/public-link-for-seo/crypto-lib.js/demo)** · **[Tools](https://slnknrr-dev.github.io/public-link-for-seo/crypto-lib.js/tools)**: the library at work in the browser, checked against its own `crypto.subtle`; hashes, encryption, keys and passwords in the page.
+
 Browsers expose `crypto.subtle` and `crypto.randomUUID()` only in secure contexts. A page served over plain `http://` (a device on a local network, an intranet tool, a legacy setup) gets `undefined`. This library is the same API in plain JavaScript:
 
 - **The same sync/async model as the original.** `getRandomValues`, `randomUUID` and `SubtleCrypto.supports` are synchronous. Every `subtle` method returns a promise, and every error rejects it, never throws.
