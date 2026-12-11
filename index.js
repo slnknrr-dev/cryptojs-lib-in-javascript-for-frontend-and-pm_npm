@@ -201,6 +201,10 @@ const HASHES = {
 	'SHA-256': { f: sha256.sha256, block: 64, size: 32 },
 	'SHA-384': { f: sha512.sha384, block: 128, size: 48 },
 	'SHA-512': { f: sha512.sha512, block: 128, size: 64 },
+	// SHA-3 (draft): the block is the sponge rate
+	'SHA3-256': { f: d => keccak.sha3(256, d), block: 136, size: 32 },
+	'SHA3-384': { f: d => keccak.sha3(384, d), block: 104, size: 48 },
+	'SHA3-512': { f: d => keccak.sha3(512, d), block: 72, size: 64 },
 };
 
 export function hash(name) {

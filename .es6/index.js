@@ -1484,6 +1484,7 @@ function keys2(name, use, jwkAlg, pub, priv) {
         type = data.d !== void 0 ? "private" : "public";
         allow(usages2, type === "private" ? priv : pub);
         check2(data, "RSA", use, usages2, extractable);
+        if (!jwkAlg(alg.hash.name)) throw error("NotSupportedError", name + ": JWK has no alg for " + alg.hash.name);
         if (data.alg !== void 0 && data.alg !== jwkAlg(alg.hash.name)) throw error("DataError", "JWK member alg does not match the algorithm");
         if (data.oth !== void 0) throw error("DataError", "RSA: multi-prime keys are not supported");
         k15 = {};
@@ -1509,6 +1510,7 @@ function keys2(name, use, jwkAlg, pub, priv) {
         const j = { kty: "RSA" };
         for (const m of key.type === "private" ? PRIVATE : ["n", "e"]) j[m] = b64u(t(k15[m]));
         j.alg = jwkAlg(key.algorithm.hash.name);
+        if (!j.alg) throw error("NotSupportedError", name + ": JWK has no alg for " + key.algorithm.hash.name);
         j.key_ops = Array.from(key.usages);
         j.ext = key.extractable;
         return j;
@@ -1657,7 +1659,10 @@ var PREFIX = {
   "SHA-1": [48, 33, 48, 9, 6, 5, 43, 14, 3, 2, 26, 5, 0, 4, 20],
   "SHA-256": [48, 49, 48, 13, 6, 9, 96, 134, 72, 1, 101, 3, 4, 2, 1, 5, 0, 4, 32],
   "SHA-384": [48, 65, 48, 13, 6, 9, 96, 134, 72, 1, 101, 3, 4, 2, 2, 5, 0, 4, 48],
-  "SHA-512": [48, 81, 48, 13, 6, 9, 96, 134, 72, 1, 101, 3, 4, 2, 3, 5, 0, 4, 64]
+  "SHA-512": [48, 81, 48, 13, 6, 9, 96, 134, 72, 1, 101, 3, 4, 2, 3, 5, 0, 4, 64],
+  "SHA3-256": [48, 49, 48, 13, 6, 9, 96, 134, 72, 1, 101, 3, 4, 2, 8, 5, 0, 4, 32],
+  "SHA3-384": [48, 65, 48, 13, 6, 9, 96, 134, 72, 1, 101, 3, 4, 2, 9, 5, 0, 4, 48],
+  "SHA3-512": [48, 81, 48, 13, 6, 9, 96, 134, 72, 1, 101, 3, 4, 2, 10, 5, 0, 4, 64]
 };
 function encode(name, data, emLen) {
   const p = PREFIX[name], d = hash(name).f(data), tLen = p.length + d.length;
@@ -1714,6 +1719,7 @@ __export(hmac_exports, {
 });
 var USAGES = ["sign", "verify"];
 var JWK_ALG = { "SHA-1": "HS1", "SHA-256": "HS256", "SHA-384": "HS384", "SHA-512": "HS512" };
+var DEFAULT_LENGTH = { "SHA-1": 512, "SHA-256": 512, "SHA-384": 1024, "SHA-512": 1024 };
 function hmac(hashName, key, data) {
   const h = hash(hashName), B6 = h.block;
   const k15 = key.length > B6 ? h.f(key) : key;
@@ -1729,8 +1735,10 @@ function hmac(hashName, key, data) {
 }
 function keyLength(alg, zero) {
   let length = alg.length;
-  if (length === void 0) length = hash(alg.hash.name).block * 8;
-  else if (!length) throw zero;
+  if (length === void 0) {
+    length = DEFAULT_LENGTH[alg.hash.name];
+    if (!length) throw error("NotSupportedError", "HMAC with " + alg.hash.name + " needs an explicit length");
+  } else if (!length) throw zero;
   if (length % 8) throw error("NotSupportedError", "HMAC key length must be a multiple of 8");
   return length;
 }
@@ -1748,6 +1756,7 @@ function importKey9(format, data, alg, extractable, usages2) {
   if (format === "jwk") {
     check2(data, "oct", "sig", usages2, extractable);
     if (data.k === void 0) throw error("DataError", "JWK member k is required");
+    if (!JWK_ALG[alg.hash.name]) throw error("NotSupportedError", "HMAC: JWK has no alg for " + alg.hash.name);
     if (data.alg !== void 0 && data.alg !== JWK_ALG[alg.hash.name]) throw error("DataError", "JWK member alg does not match the hash");
     data = unb64u(data.k, "k");
   } else if (format !== "raw") throw error("NotSupportedError", "HMAC: format " + format + " is not supported");
@@ -1764,6 +1773,7 @@ function exportKey9(format, key) {
   const k15 = key[KEY2];
   if (format === "raw") return Uint8Array.from(k15);
   if (format === "jwk") {
+    if (!JWK_ALG[key.algorithm.hash.name]) throw error("NotSupportedError", "HMAC: JWK has no alg for " + key.algorithm.hash.name);
     return { kty: "oct", k: b64u(k15), alg: JWK_ALG[key.algorithm.hash.name], key_ops: Array.from(key.usages), ext: key.extractable };
   }
   throw error("NotSupportedError", "HMAC: format " + format + " is not supported");
@@ -6120,7 +6130,11 @@ var HASHES = {
   "SHA-1": { f: sha1, block: 64, size: 20 },
   "SHA-256": { f: sha256, block: 64, size: 32 },
   "SHA-384": { f: sha384, block: 128, size: 48 },
-  "SHA-512": { f: sha512, block: 128, size: 64 }
+  "SHA-512": { f: sha512, block: 128, size: 64 },
+  // SHA-3 (draft): the block is the sponge rate
+  "SHA3-256": { f: (d) => sha3(256, d), block: 136, size: 32 },
+  "SHA3-384": { f: (d) => sha3(384, d), block: 104, size: 48 },
+  "SHA3-512": { f: (d) => sha3(512, d), block: 72, size: 64 }
 };
 function hash(name) {
   return HASHES[name];

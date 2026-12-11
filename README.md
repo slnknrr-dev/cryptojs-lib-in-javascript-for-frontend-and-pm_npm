@@ -94,6 +94,8 @@ The "Modern Algorithms in the Web Cryptography API" draft (WICG, October 2026):
 | SHA3-256, SHA3-384, SHA3-512, cSHAKE128, cSHAKE256, TurboSHAKE128, TurboSHAKE256, KT128, KT256 | digest | |
 | Argon2d, Argon2i, Argon2id | deriveBits, deriveKey | raw-secret |
 
+SHA3-256, SHA3-384 and SHA3-512 also work as the `hash` of HMAC, HKDF, PBKDF2, RSASSA-PKCS1-v1_5, RSA-PSS, RSA-OAEP and ECDSA.
+
 With the draft's methods `getPublicKey()` (for every asymmetric algorithm, the old ones too) and the static `SubtleCrypto.supports()`, and its key formats: `raw-secret` and `raw-public` also work for the algorithms that know `raw`.
 
 ## Where it differs from the native API
@@ -110,7 +112,8 @@ Read this before you use it for anything that matters.
   - JWK base64url is checked strictly;
   - an ML-KEM public key is checked in `encapsulate`, not in `importKey`;
   - KMAC and Argon2 accept keys and nonces of any length, including the short ones some engines refuse;
-  - `raw-secret` is an alias only for secret keys and `raw-public` only for public keys.
+  - `raw-secret` is an alias only for secret keys and `raw-public` only for public keys;
+  - HMAC and RSA keys with a SHA-3 hash have no JWK form (no `alg` is defined for them): JWK import and export reject with `NotSupportedError`, and an HMAC key with a SHA-3 hash needs an explicit `length` to be generated.
 - **`SubtleCrypto.supports()`** checks the parameters as the operation would and answers `false` where the operation would fail here. Without a second algorithm, `wrapKey` and `unwrapKey` fall back to `encrypt` and `decrypt`, as the draft says.
 - **Limits.**
   - AES-GCM accepts any non-empty IV.

@@ -203,6 +203,7 @@ export function keys(name, use, jwkAlg, pub, priv) {
 				type = data.d !== undefined ? 'private' : 'public';
 				allow(usages, type === 'private' ? priv : pub);
 				check(data, 'RSA', use, usages, extractable);
+				if (!jwkAlg(alg.hash.name)) throw error('NotSupportedError', name + ': JWK has no alg for ' + alg.hash.name);
 				if (data.alg !== undefined && data.alg !== jwkAlg(alg.hash.name)) throw error('DataError', 'JWK member alg does not match the algorithm');
 				if (data.oth !== undefined) throw error('DataError', 'RSA: multi-prime keys are not supported');
 				k = {};
@@ -228,6 +229,7 @@ export function keys(name, use, jwkAlg, pub, priv) {
 				const j = { kty: 'RSA' };
 				for (const m of key.type === 'private' ? PRIVATE : ['n', 'e']) j[m] = b64u(t(k[m]));
 				j.alg = jwkAlg(key.algorithm.hash.name);
+				if (!j.alg) throw error('NotSupportedError', name + ': JWK has no alg for ' + key.algorithm.hash.name);
 				j.key_ops = Array.from(key.usages);
 				j.ext = key.extractable;
 				return j;

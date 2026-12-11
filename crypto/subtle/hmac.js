@@ -1,4 +1,4 @@
-// HMAC (RFC 2104) over SHA-1 / SHA-256 / SHA-384 / SHA-512.
+// HMAC (RFC 2104) over SHA-1, SHA-2 and SHA-3.
 // hmac(hashName, key, data) → Uint8Array: the reusable function for HKDF and PBKDF2.
 // The rest: the operations of the HMAC algorithm for subtle.
 import { createKey, allow, error, hash, KEY } from '../../index.js';
@@ -7,6 +7,8 @@ import { b64u, unb64u, check } from './jwk.js';
 
 const USAGES = ['sign', 'verify'];
 const JWK_ALG = { 'SHA-1': 'HS1', 'SHA-256': 'HS256', 'SHA-384': 'HS384', 'SHA-512': 'HS512' };
+// The default key length exists only for these hashes; with SHA-3 the length must be given
+const DEFAULT_LENGTH = { 'SHA-1': 512, 'SHA-256': 512, 'SHA-384': 1024, 'SHA-512': 1024 };
 
 export function hmac(hashName, key, data) {
 	const h = hash(hashName), B = h.block;
@@ -25,7 +27,10 @@ export function hmac(hashName, key, data) {
 // Key length in bits: the block size of the hash when absent. Whole bytes only, as in browsers.
 function keyLength(alg, zero) {
 	let length = alg.length;
-	if (length === undefined) length = hash(alg.hash.name).block * 8;
+	if (length === undefined) {
+		length = DEFAULT_LENGTH[alg.hash.name];
+		if (!length) throw error('NotSupportedError', 'HMAC with ' + alg.hash.name + ' needs an explicit length');
+	}
 	else if (!length) throw zero;
 	if (length % 8) throw error('NotSupportedError', 'HMAC key length must be a multiple of 8');
 	return length;
@@ -47,6 +52,7 @@ export function importKey(format, data, alg, extractable, usages) {
 	if (format === 'jwk') {
 		check(data, 'oct', 'sig', usages, extractable);
 		if (data.k === undefined) throw error('DataError', 'JWK member k is required');
+		if (!JWK_ALG[alg.hash.name]) throw error('NotSupportedError', 'HMAC: JWK has no alg for ' + alg.hash.name);
 		if (data.alg !== undefined && data.alg !== JWK_ALG[alg.hash.name]) throw error('DataError', 'JWK member alg does not match the hash');
 		data = unb64u(data.k, 'k');
 	} else if (format !== 'raw') throw error('NotSupportedError', 'HMAC: format ' + format + ' is not supported');
@@ -64,6 +70,7 @@ export function exportKey(format, key) {
 	const k = key[KEY];
 	if (format === 'raw') return Uint8Array.from(k);
 	if (format === 'jwk') {
+		if (!JWK_ALG[key.algorithm.hash.name]) throw error('NotSupportedError', 'HMAC: JWK has no alg for ' + key.algorithm.hash.name);
 		return { kty: 'oct', k: b64u(k), alg: JWK_ALG[key.algorithm.hash.name], key_ops: Array.from(key.usages), ext: key.extractable };
 	}
 	throw error('NotSupportedError', 'HMAC: format ' + format + ' is not supported');
