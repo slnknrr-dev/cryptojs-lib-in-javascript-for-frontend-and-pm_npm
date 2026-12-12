@@ -19,8 +19,8 @@ eq('TS256 empty', hex(K.turboshake(256, new Uint8Array(0), 0x1f, 64)), '367a329d
 eq('KT128 empty', hex(K.kt(128, new Uint8Array(0), new Uint8Array(0), 32)), '1ac2d450fc3b4205d19da7bfca1b37513c0803577ac7167f06fe2ce1f0ef39e5');
 eq('KT256 empty', hex(K.kt(256, new Uint8Array(0), new Uint8Array(0), 64)), 'b23d2e9cea9f4904e02bec06817fc10ce38ce8e93ef4c89e6537076af8646404e3e8b68107b8833a5d30490aa33482353fd4adc7148ecb782855003aaebde4a9');
 eq('cSHAKE128 SP800-185 #1', hex(K.cshake(128, Uint8Array.from([0,1,2,3]), 32, new Uint8Array(0), Uint8Array.from(Buffer.from('Email Signature')))), 'c1c36925b6409a04f1b504fcbca9d82b4017277cb5ed2b2065fc1d3814d5aaf5');
-console.log('KT128 ptn(17^3)', hex(K.kt(128, ptn(4913), new Uint8Array(0), 32)));
-console.log('KT128 ptn(17^4)', hex(K.kt(128, ptn(83521), new Uint8Array(0), 32)));
-console.log('TS128 ptn(17)', hex(K.turboshake(128, ptn(17), 0x1f, 32)));
+eq('KT128 ptn(17^3)', hex(K.kt(128, ptn(4913), new Uint8Array(0), 32)), 'cb552e2ec77d9910701d578b457ddf772c12e322e4ee7fe417f92c758f0d59d0');
+eq('KT128 ptn(17^4)', hex(K.kt(128, ptn(83521), new Uint8Array(0), 32)), '8701045e22205345ff4dda05555cbb5c3af1a771c2b89baef37db43d9998b9fe');
+eq('TS128 ptn(17)', hex(K.turboshake(128, ptn(17), 0x1f, 32)), '9c97d036a3bac819db70ede0ca554ec6e4c2a1a4ffbfd9ec269ca6a111161233');
 console.log(ok, 'ok', bad, 'bad');
 process.exitCode = bad ? 1 : 0;
