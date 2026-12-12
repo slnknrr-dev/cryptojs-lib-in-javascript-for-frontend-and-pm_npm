@@ -161,6 +161,8 @@ crypto/subtle/bn.js, der.js, jwk.js, akp.js, aes.js, rsa.js, ec.js, keccak.js   
 .es6/index.js            everything above as one ES2015 module, built by CI
 DEMO.html, TOOLS.html    the demo page and the tools page (hashes, encryption, keys, passwords)
 site.mjs                 builds them as single files, with .es6/index.js inside
+test/                    tests against the native crypto.subtle of Node.js 24 and published vectors
+tools/                   generators of constants and unrolled code (SHA-2 constants, the Keccak permutation)
 ```
 
 The sources use only ES2015 built-ins. `.es6/index.js` is rebuilt on every push by `.github/workflows/es6.yml` (`npm run build`). The build lowers the syntax to ES2015, rejects any newer built-in, and runs a smoke test on the result.
@@ -180,6 +182,46 @@ npm run site     # both
 ```
 
 (`node --run site` works as well.) Run `npm run build` first when the sources changed.
+
+## Tests
+
+```
+npm test              # all, about 4 minutes (SLH-DSA alone takes 3)
+npm run test:fast     # without RSA key generation and SLH-DSA, under a minute
+node test/run.mjs sha2 modern:mlkem   # some parts
+```
+
+Every test compares this library with the native `crypto.subtle` of Node.js 24 or newer (outputs, keys in every format, error names) and with the test vectors of the standards where Node has no implementation. Where the specification and Node differ, the test expects the specification and lists the case.
+
+## Lessons
+
+The repository rebuilt from an empty folder, file by file, in 23 lessons: the algorithm as much as the code needs, the design decisions of the API with their alternatives, and how to test each part.
+
+| # | Lesson |
+|---|---|
+| 01 | [The shape of the API](WEBCRYPTO_01_API_SHAPE_JAVASCRIPT_LESSON.md) |
+| 02 | [Differential tests](WEBCRYPTO_02_TEST_DIFFERENTIAL_JAVASCRIPT_LESSON.md) |
+| 03 | [Bytes in, bytes out](WEBCRYPTO_03_BYTES_BUFFERSOURCE_JAVASCRIPT_LESSON.md) |
+| 04 | [Random values](WEBCRYPTO_04_RANDOM_LCG_JAVASCRIPT_LESSON.md) |
+| 05 | [Normalising algorithms](WEBCRYPTO_05_API_NORMALIZE_JAVASCRIPT_LESSON.md) |
+| 06 | [SHA-1 and SHA-2](WEBCRYPTO_06_HASH_SHA2_JAVASCRIPT_LESSON.md) |
+| 07 | [Keccak and SHA-3](WEBCRYPTO_07_HASH_KECCAK_JAVASCRIPT_LESSON.md) |
+| 08 | [HMAC and the key lifecycle](WEBCRYPTO_08_MAC_HMAC_JAVASCRIPT_LESSON.md) |
+| 09 | [JSON Web Keys](WEBCRYPTO_09_KEYS_JWK_JAVASCRIPT_LESSON.md) |
+| 10 | [HKDF and PBKDF2](WEBCRYPTO_10_KDF_HKDF_PBKDF2_JAVASCRIPT_LESSON.md) |
+| 11 | [Argon2](WEBCRYPTO_11_KDF_ARGON2_JAVASCRIPT_LESSON.md) |
+| 12 | [AES and its modes](WEBCRYPTO_12_AES_MODES_JAVASCRIPT_LESSON.md) |
+| 13 | [AES-GCM and AES-OCB](WEBCRYPTO_13_AEAD_GCM_OCB_JAVASCRIPT_LESSON.md) |
+| 14 | [ChaCha20-Poly1305](WEBCRYPTO_14_AEAD_CHACHA20_JAVASCRIPT_LESSON.md) |
+| 15 | [DER, SPKI and PKCS#8](WEBCRYPTO_15_KEYS_DER_JAVASCRIPT_LESSON.md) |
+| 16 | [Big numbers without BigInt](WEBCRYPTO_16_BIGNUM_MONTGOMERY_JAVASCRIPT_LESSON.md) |
+| 17 | [RSA](WEBCRYPTO_17_RSA_OAEP_PSS_JAVASCRIPT_LESSON.md) |
+| 18 | [NIST curves: ECDSA and ECDH](WEBCRYPTO_18_EC_NIST_JAVASCRIPT_LESSON.md) |
+| 19 | [Edwards and Montgomery curves](WEBCRYPTO_19_EC_EDWARDS_JAVASCRIPT_LESSON.md) |
+| 20 | [ML-KEM and the hybrid KEMs](WEBCRYPTO_20_PQ_MLKEM_JAVASCRIPT_LESSON.md) |
+| 21 | [ML-DSA and SLH-DSA](WEBCRYPTO_21_PQ_SIGNATURES_JAVASCRIPT_LESSON.md) |
+| 22 | [supports() and getPublicKey()](WEBCRYPTO_22_API_SUPPORTS_JAVASCRIPT_LESSON.md) |
+| 23 | [The ES2015 build and the release](WEBCRYPTO_23_BUILD_ES2015_JAVASCRIPT_LESSON.md) |
 
 ## Research and design
 
