@@ -181,6 +181,19 @@ npm run site     # both
 
 (`node --run site` works as well.) Run `npm run build` first when the sources changed.
 
+## Research and design
+
+| File | About |
+|---|---|
+| [WEB_CASES_RND.md](WEB_CASES_RND.md) | everyday tasks of web developers: passwords, encryption, tokens, webhooks, random values, keys in the browser; and when to use this library |
+| [WEBCRYPTO_API_RND.md](WEBCRYPTO_API_RND.md) | the Web Crypto API as a contract: sync and async, secure contexts, keys, formats, errors, where engines differ |
+| [POST_QUANTUM_RND.md](POST_QUANTUM_RND.md) | ML-KEM, ML-DSA, SLH-DSA and the hybrids: sizes, speed, and what a web project should do now |
+| [IMPLEMENTATION_RND.md](IMPLEMENTATION_RND.md) | how this library is written and checked: principles, arithmetic without BigInt, speed, what it does not give |
+| [PITFALLS_RND.md](PITFALLS_RND.md) | real bugs met while writing it, as symptom, cause and rule; what is slow and why |
+| [HISTORY_RND.md](HISTORY_RND.md) | thirty years of cryptography on the web, 1996–2026, and its lessons |
+
+The texts are under CC BY-SA 4.0, © 2026 Yury Slinkin <slnknrr.dev@gmail.com>.
+
 ## License
 
 MIT, © 2026 Yury Slinkin.
