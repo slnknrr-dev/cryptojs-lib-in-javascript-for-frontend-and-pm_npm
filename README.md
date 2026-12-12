@@ -236,6 +236,15 @@ The repository rebuilt from an empty folder, file by file, in 23 lessons: the al
 
 The texts are under CC BY-SA 4.0, © 2026 Yury Slinkin <slnknrr.dev@gmail.com>.
 
+## More
+
+- What this repository shows about its author as a JavaScript programmer: [JAVASCRIPT_CV.md](JAVASCRIPT_CV.md); the same for the other repositories: [JavaScript CVs](https://slnknrr-dev.github.io/public-link/cv-on-github/javascript)
+- [Other cryptography libraries in JavaScript](https://slnknrr-dev.github.io/public-link/crypto-libraries-on-github/javascript)
+- [Other JavaScript lessons](https://slnknrr-dev.github.io/public-link/lessons-on-github/javascript)
+- The author: [website](https://slnknrr-dev.github.io/public-link/personal-site), [GitHub](https://github.com/slnknrr-dev)
+
+The searches of files on GitHub need a sign-in.
+
 ## License
 
 MIT, © 2026 Yury Slinkin.

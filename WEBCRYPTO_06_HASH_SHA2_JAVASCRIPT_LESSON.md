@@ -117,7 +117,7 @@ It prints `K512[0] = 428a2f98d728ae22` first, a value to compare with the standa
 
 ### Midstate
 
-`sha256(data, from)` can start from a given state instead of the initial values, and `midstate(block)` returns the state after one block. SLH-DSA (lesson 21) hashes thousands of messages that all begin with the same 64-byte block; computing that block once saves a third of the work. PBKDF2 and HMAC could use the same trick (lesson 10).
+`sha256(data, from)` can start from a given state instead of the initial values, and `midstate(block)` returns the state after one block. SLH-DSA (lesson 21) hashes thousands of messages that all begin with the same 64-byte block; computing that block once per key leaves each call one block less to compress. PBKDF2 and HMAC could use the same trick (lesson 10).
 
 ## Test it
 
