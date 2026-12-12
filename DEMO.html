@@ -491,9 +491,9 @@ crypto.getRandomValues([0, 0, 0, 0]);
           <p class="note">Replace <code>@main</code> with a commit, <code>@&lt;sha&gt;</code>, so the file never changes under you.</p>
         </div>
         <div>
-          <div class="snippet"><header><span>npm</span><button type="button" data-copy>copy</button></header><pre data-code>npm install @slnknrr/webcryptoapi-impl.js
+          <div class="snippet"><header><span>npm</span><button type="button" data-copy>copy</button></header><pre data-code>npm install @slnknrr/crypto-impl
 
-import { crypto as polyfill } from '@slnknrr/webcryptoapi-impl.js';
+import { crypto as polyfill } from '@slnknrr/crypto-impl';
 
 // the native implementation where it exists
 const webcrypto = globalThis.crypto &amp;&amp; globalThis.crypto.subtle ? globalThis.crypto : polyfill;</pre></div>
@@ -525,7 +525,7 @@ const webcrypto = globalThis.crypto &amp;&amp; globalThis.crypto.subtle ? global
 <footer>
   <div class="wrap">
     <span>webcryptoapi-impl.js · MIT · © 2026 Yury Slinkin</span>
-    <span><a data-page="tools" href="tools.html">Tools</a> · <a href="https://github.com/slnknrr-dev/webcryptoapi-impl-in-javascript">GitHub</a> · <a href="https://www.npmjs.com/package/@slnknrr/webcryptoapi-impl.js">npm</a> · build <span id="build">{{BUILD}}</span></span>
+    <span><a data-page="tools" href="tools.html">Tools</a> · <a href="https://github.com/slnknrr-dev/webcryptoapi-impl-in-javascript">GitHub</a> · <a href="https://www.npmjs.com/package/@slnknrr/crypto-impl">npm</a> · build <span id="build">{{BUILD}}</span></span>
   </div>
 </footer>
 
@@ -555,7 +555,7 @@ const webcrypto = globalThis.crypto &amp;&amp; globalThis.crypto.subtle ? global
   (window.CompressionStream
     ? new Response(new Blob([source]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(b => (b.byteLength / 1024).toFixed(0) + ' KB')
     : Promise.resolve((source.length / 1024).toFixed(0) + ' KB raw')
-  ).then(v => { $('f-size').textContent = v; $('ctx-lib').innerHTML = '<span class="yes">' + (/webcryptoapi-impl\.js ([0-9.]+)/.exec(source) || [, ''])[1] + '</span> · ' + v; });
+  ).then(v => { $('f-size').textContent = v; $('ctx-lib').innerHTML = '<span class="yes">' + (/\/crypto-impl ([0-9.]+)/.exec(source) || [, ''])[1] + '</span> · ' + v; });
 
   // ---------- output helpers
   function rows(el, list) {

@@ -436,7 +436,7 @@
 <footer>
   <div class="wrap">
     <span>webcryptoapi-impl.js · MIT · © 2026 Yury Slinkin</span>
-    <span><a data-page="demo" href="index.html">Demo</a> · <a href="https://github.com/slnknrr-dev/webcryptoapi-impl-in-javascript">GitHub</a> · <a href="https://www.npmjs.com/package/@slnknrr/webcryptoapi-impl.js">npm</a> · build <span id="build">{{BUILD}}</span></span>
+    <span><a data-page="demo" href="index.html">Demo</a> · <a href="https://github.com/slnknrr-dev/webcryptoapi-impl-in-javascript">GitHub</a> · <a href="https://www.npmjs.com/package/@slnknrr/crypto-impl">npm</a> · build <span id="build">{{BUILD}}</span></span>
   </div>
 </footer>
 <div class="toast" id="toast" hidden></div>
@@ -533,7 +533,7 @@
   document.addEventListener('click', e => { const b = e.target.closest('[data-copyof]'); if (b) copy($(b.dataset.copyof).value); });
 
   // ---------- context strip
-  $('s-lib').textContent = 'webcryptoapi-impl.js ' + ((/webcryptoapi-impl\.js ([0-9.]+)/.exec(inline ? inline.textContent.slice(0, 200) : '') || [])[1] || 'dev');
+  $('s-lib').textContent = 'webcryptoapi-impl.js ' + ((/\/crypto-impl ([0-9.]+)/.exec(inline ? inline.textContent.slice(0, 200) : '') || [])[1] || 'dev');
   $('s-secure').innerHTML = window.isSecureContext ? '<span class="yes">yes</span>' : '<span class="no">no</span>';
   $('s-native').innerHTML = window.isSecureContext && window.crypto && window.crypto.subtle ? '<span class="yes">available</span>' : '<span class="no">undefined</span>';
   $('s-random').textContent = 'a 64-bit LCG seeded from ' + (window.crypto && window.crypto.getRandomValues ? 'crypto.getRandomValues' : 'Math.random and the clock');

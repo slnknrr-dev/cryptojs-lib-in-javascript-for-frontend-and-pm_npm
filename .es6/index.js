@@ -1,4 +1,4 @@
-// @slnknrr/webcryptoapi-impl.js 0.2.0, MIT. Built from index.js by build.mjs: do not edit.
+// @slnknrr/crypto-impl 0.2.0, MIT. Built from index.js by build.mjs: do not edit.
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)

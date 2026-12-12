@@ -12,13 +12,13 @@ Browsers expose `crypto.subtle` and `crypto.randomUUID()` only in secure context
 - **No dependencies, no classes beyond the ones needed for compatibility.** Each algorithm is one file of plain functions.
 
 ```
-npm install @slnknrr/webcryptoapi-impl.js
+npm install @slnknrr/crypto-impl
 ```
 
 ## Usage
 
 ```js
-import { crypto } from '@slnknrr/webcryptoapi-impl.js';
+import { crypto } from '@slnknrr/crypto-impl';
 
 const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
 const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -44,7 +44,7 @@ In a browser, straight from jsDelivr, as one ES2015 module:
 
 ```html
 <script type="module">
-  import { crypto } from 'https://cdn.jsdelivr.net/npm/@slnknrr/webcryptoapi-impl.js@0.2.0/.es6/index.js';
+  import { crypto } from 'https://cdn.jsdelivr.net/npm/@slnknrr/crypto-impl@0.2.0/.es6/index.js';
 
   const digest = await crypto.subtle.digest('SHA-256', [0x61, 0x62, 0x63]);
 </script>
@@ -53,7 +53,7 @@ In a browser, straight from jsDelivr, as one ES2015 module:
 Prefer the native implementation where it exists:
 
 ```js
-import { crypto as polyfill } from '@slnknrr/webcryptoapi-impl.js';
+import { crypto as polyfill } from '@slnknrr/crypto-impl';
 
 const webcrypto = globalThis.crypto && globalThis.crypto.subtle ? globalThis.crypto : polyfill;
 ```

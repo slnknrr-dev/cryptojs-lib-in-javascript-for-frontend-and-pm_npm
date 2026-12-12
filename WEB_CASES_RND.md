@@ -100,6 +100,6 @@ const ok = await crypto.subtle.verify('HMAC', key, signatureBytes, rawBodyBytes)
 A typical setup uses both:
 
 ```js
-import { crypto as polyfill } from '@slnknrr/webcryptoapi-impl.js';
+import { crypto as polyfill } from '@slnknrr/crypto-impl';
 const webcrypto = globalThis.crypto && globalThis.crypto.subtle ? globalThis.crypto : polyfill;
 ```

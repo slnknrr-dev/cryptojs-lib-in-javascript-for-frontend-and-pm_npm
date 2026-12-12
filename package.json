@@ -1,5 +1,5 @@
 {
-  "name": "@slnknrr/webcryptoapi-impl.js",
+  "name": "@slnknrr/crypto-impl",
   "version": "0.2.0",
   "description": "Web Crypto API without HTTPS: getRandomValues, randomUUID and the whole crypto.subtle, with the post-quantum algorithms of the Modern Algorithms draft (ML-KEM, ML-DSA, SLH-DSA) and the sync/async model of the original. No dependencies.",
   "license": "MIT",

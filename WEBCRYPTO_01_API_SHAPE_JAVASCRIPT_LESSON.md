@@ -30,7 +30,7 @@ The first decisions are the ones that are expensive to change later. Each one be
 The line the caller writes:
 
 ```js
-import { crypto as polyfill } from '@slnknrr/webcryptoapi-impl.js';
+import { crypto as polyfill } from '@slnknrr/crypto-impl';
 const webcrypto = globalThis.crypto && globalThis.crypto.subtle ? globalThis.crypto : polyfill;
 ```
 

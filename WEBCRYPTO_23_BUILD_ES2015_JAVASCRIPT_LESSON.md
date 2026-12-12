@@ -54,7 +54,7 @@ The cost is a generated file in git history. The benefit: a pinned, reviewable a
 "files": ["index.js", "crypto/", ".es6/"]
 ```
 
-- **`exports`**: modern bundlers get the sources (`index.js`, which they bundle and minify for their own target); old targets import `@slnknrr/webcryptoapi-impl.js/es6`.
+- **`exports`**: modern bundlers get the sources (`index.js`, which they bundle and minify for their own target); old targets import `@slnknrr/crypto-impl/es6`.
 - **`files` as an allowlist**, not `.npmignore`: an `.npmignore` replaces `.gitignore` for npm and can let files like `.env` or local notes into the package; an allowlist ships only what is named. The workflow then **checks the packed file list** against a pattern and fails on anything else. Tests, lessons, RND files, `tools/` and the pages never reach npm.
 
 ### Publishing without a token
