@@ -22,7 +22,7 @@
 <script>
   (function () {
     var q = /[?&]theme=(light|dark)\b/.exec(location.search), t = q ? q[1] : null;
-    if (!t) try { t = localStorage.getItem('cryptolib-theme'); } catch (e) {}
+    if (!t) try { t = localStorage.getItem('webcryptoapi-impl-theme'); } catch (e) {}
     if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', t);
   })();
@@ -443,7 +443,7 @@
 
 <script type="module">
   // ---------- the library: inlined by the Pages build, or the module next to this page
-  const inline = document.getElementById('cryptolib');
+  const inline = document.getElementById('webcryptoapi-impl');
   const lib = await import(inline ? URL.createObjectURL(new Blob([inline.textContent], { type: 'text/javascript' })) : './.es6/index.js');
   const C = lib.crypto, S = C.subtle, SC = lib.SubtleCrypto;
 
@@ -487,7 +487,7 @@
   const ms = t => t < 10 ? t.toFixed(1) + ' ms' : t < 2000 ? Math.round(t) + ' ms' : (t / 1000).toFixed(1) + ' s';
   const size = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KiB' : (n / 1048576).toFixed(1) + ' MiB';
   const why = e => (e && e.name && e.name !== 'Error' ? e.name + ': ' : '') + (e && e.message || e);
-  const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('cryptolib-' + k)); localStorage.setItem('cryptolib-' + k, JSON.stringify(v)); } catch (e) { return null; } };
+  const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('webcryptoapi-impl-' + k)); localStorage.setItem('webcryptoapi-impl-' + k, JSON.stringify(v)); } catch (e) { return null; } };
   const debounce = (f, t) => { let h; return () => { clearTimeout(h); h = setTimeout(f, t); }; };
 
   function toast(text) {
@@ -798,7 +798,7 @@
       throw e;
     }
   }
-  const ARMOR = 'CRYPTO-LIB.JS MESSAGE';
+  const ARMOR = 'WEBCRYPTOAPI-IMPL.JS MESSAGE';
   const armor = b => `-----BEGIN ${ARMOR}-----\n${b64(b).replace(/.{64}/g, '$&\n').replace(/\n$/, '')}\n-----END ${ARMOR}-----`;
   const unarmor = s => unb64(s.replace(/-----(BEGIN|END) [^\n]*?-----/g, ''));
   function pwValue() {
@@ -1286,7 +1286,7 @@
     const mark = '<' + '!-- {{LIBRARY}} -->';
     if (html.indexOf(mark) >= 0) {
       const lib = await fetch('.es6/index.js').then(r => r.text());
-      html = html.replace(mark, () => '<script type="text/plain" id="cryptolib">\n' + lib + '<' + '/script>').replace('{{' + 'BUILD}}', 'dev');
+      html = html.replace(mark, () => '<script type="text/plain" id="webcryptoapi-impl">\n' + lib + '<' + '/script>').replace('{{' + 'BUILD}}', 'dev');
     }
     return html;
   }
@@ -1309,7 +1309,7 @@
   $('theme').addEventListener('click', () => {
     const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', t);
-    try { localStorage.setItem('cryptolib-theme', t); } catch (e) {}
+    try { localStorage.setItem('webcryptoapi-impl-theme', t); } catch (e) {}
   });
   if ($('build').textContent.indexOf('{{') === 0) $('build').textContent = 'dev';
   showTab(location.hash.slice(1));

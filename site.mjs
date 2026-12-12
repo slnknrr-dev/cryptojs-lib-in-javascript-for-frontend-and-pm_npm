@@ -29,7 +29,7 @@ if (!build) {
 function page(name) {
 	const html = readFileSync(PAGES[name][0], 'utf8');
 	if (html.indexOf(LIBRARY) < 0) throw new Error(PAGES[name][0] + ': ' + LIBRARY + ' not found');
-	return html.replace(LIBRARY, () => `<script type="text/plain" id="cryptolib">\n${lib}</script>`).replace('{{BUILD}}', build);
+	return html.replace(LIBRARY, () => `<script type="text/plain" id="webcryptoapi-impl">\n${lib}</script>`).replace('{{BUILD}}', build);
 }
 
 // the local build of a page: what offlineCopy() in the pages does
@@ -51,7 +51,7 @@ function offline(html) {
 // Network first: a fresh page whenever the network answers in time, the cached copy otherwise.
 // Only the two pages; caches of other sites on the same origin (other Pages repositories) are left alone.
 const SW = `// Service worker of the webcryptoapi-impl.js pages, build ${build}: both pages keep working without a network.
-const CACHE = 'cryptolib-pages-${build}';
+const CACHE = 'webcryptoapi-impl-pages-${build}';
 const PAGES = ['./', './tools.html'];
 const URLS = PAGES.map(p => new URL(p, self.registration.scope).href);
 
@@ -61,7 +61,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
 	e.waitUntil(caches.keys()
-		.then(keys => Promise.all(keys.filter(k => k.indexOf('cryptolib-pages-') === 0 && k !== CACHE).map(k => caches.delete(k))))
+		.then(keys => Promise.all(keys.filter(k => k.indexOf('webcryptoapi-impl-pages-') === 0 && k !== CACHE).map(k => caches.delete(k))))
 		.then(() => self.clients.claim()));
 });
 
