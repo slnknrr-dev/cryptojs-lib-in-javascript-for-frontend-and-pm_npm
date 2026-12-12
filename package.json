@@ -50,6 +50,8 @@
   ],
   "scripts": {
     "build": "node build.mjs",
+    "test": "node test/run.mjs",
+    "test:fast": "node test/run.mjs --fast",
     "pages": "node site.mjs pages",
     "demo": "node site.mjs demo",
     "tools": "node site.mjs tools",
