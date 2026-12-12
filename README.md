@@ -1,8 +1,8 @@
-# crypto-lib.js
+# webcryptoapi-impl.js
 
 The Web Crypto API for pages without HTTPS, including the post-quantum algorithms of the "Modern Algorithms" draft.
 
-**[Demo](https://slnknrr-dev.github.io/public-link-for-seo/crypto-lib.js/demo)** · **[Tools](https://slnknrr-dev.github.io/public-link-for-seo/crypto-lib.js/tools)**: the library at work in the browser, checked against its own `crypto.subtle`; hashes, encryption, keys and passwords in the page.
+**[Demo](https://slnknrr-dev.github.io/public-link/webcryptoapi-impl.js/demo)** · **[Tools](https://slnknrr-dev.github.io/public-link/webcryptoapi-impl.js/tools)**: the library at work in the browser, checked against its own `crypto.subtle`; hashes, encryption, keys and passwords in the page.
 
 Browsers expose `crypto.subtle` and `crypto.randomUUID()` only in secure contexts. A page served over plain `http://` (a device on a local network, an intranet tool, a legacy setup) gets `undefined`. This library is the same API in plain JavaScript:
 
@@ -12,13 +12,13 @@ Browsers expose `crypto.subtle` and `crypto.randomUUID()` only in secure context
 - **No dependencies, no classes beyond the ones needed for compatibility.** Each algorithm is one file of plain functions.
 
 ```
-npm install @slnknrr/crypto-lib.js
+npm install @slnknrr/webcryptoapi-impl.js
 ```
 
 ## Usage
 
 ```js
-import { crypto } from '@slnknrr/crypto-lib.js';
+import { crypto } from '@slnknrr/webcryptoapi-impl.js';
 
 const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
 const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -44,7 +44,7 @@ In a browser, straight from jsDelivr, as one ES2015 module:
 
 ```html
 <script type="module">
-  import { crypto } from 'https://cdn.jsdelivr.net/npm/@slnknrr/crypto-lib.js@0.2.0/.es6/index.js';
+  import { crypto } from 'https://cdn.jsdelivr.net/npm/@slnknrr/webcryptoapi-impl.js@0.2.0/.es6/index.js';
 
   const digest = await crypto.subtle.digest('SHA-256', [0x61, 0x62, 0x63]);
 </script>
@@ -53,7 +53,7 @@ In a browser, straight from jsDelivr, as one ES2015 module:
 Prefer the native implementation where it exists:
 
 ```js
-import { crypto as polyfill } from '@slnknrr/crypto-lib.js';
+import { crypto as polyfill } from '@slnknrr/webcryptoapi-impl.js';
 
 const webcrypto = globalThis.crypto && globalThis.crypto.subtle ? globalThis.crypto : polyfill;
 ```
@@ -104,9 +104,9 @@ With the draft's methods `getPublicKey()` (for every asymmetric algorithm, the o
 
 Read this before you use it for anything that matters.
 
-- **Randomness.** `getRandomValues`, key generation, IVs, salts and the randomness of hedged signatures come from a 64-bit linear congruential generator, not from a cryptographically secure source. Its state is seeded once from the best entropy at hand: a native `crypto.getRandomValues` (it works without HTTPS too), `Math.random`, the clock. The output is predictable to anyone who learns the state. The state is shared by every copy of the library on the page, under `Symbol.for('@slnknrr/crypto-lib.js/lcg')`.
+- **Randomness.** `getRandomValues`, key generation, IVs, salts and the randomness of hedged signatures come from a 64-bit linear congruential generator, not from a cryptographically secure source. Its state is seeded once from the best entropy at hand: a native `crypto.getRandomValues` (it works without HTTPS too), `Math.random`, the clock. The output is predictable to anyone who learns the state. The state is shared by every copy of the library on the page, under `Symbol.for('@slnknrr/webcryptoapi-impl.js/lcg')`.
 - **ECDSA nonces are deterministic** (RFC 6979). Signatures do not depend on the generator above. They are ordinary ECDSA signatures, and every verifier accepts them.
-- **Key material lives in the key object**, under `Symbol.for('@slnknrr/crypto-lib.js/key')`. Any object of the same shape `{ type, extractable, algorithm, usages, [key] }` works as a key. `extractable: false` is honoured by `exportKey` and `wrapKey`, but the bytes are readable by code on the page.
+- **Key material lives in the key object**, under `Symbol.for('@slnknrr/webcryptoapi-impl.js/key')`. Any object of the same shape `{ type, extractable, algorithm, usages, [key] }` works as a key. `extractable: false` is honoured by `exportKey` and `wrapKey`, but the bytes are readable by code on the page.
 - **Not constant-time.** Big-number, AES-table, curve and lattice operations take time that depends on the data.
 - **Where engines disagree, the specification wins.** For example:
   - exporting a key as a format of the other key type rejects with `InvalidAccessError`;
@@ -174,8 +174,8 @@ Releases go to npm from `.github/workflows/npm.yml` when a version tag is pushed
 Each page is one HTML file with the library inside. Its **Offline copy** button saves it as such a file, to open from the disk. The same files, built locally:
 
 ```
-npm run demo     # dist/crypto-lib.js-demo.html
-npm run tools    # dist/crypto-lib.js-tools.html
+npm run demo     # dist/webcryptoapi-impl.js-demo.html
+npm run tools    # dist/webcryptoapi-impl.js-tools.html
 npm run site     # both
 ```
 

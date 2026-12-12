@@ -11,7 +11,7 @@ const B = 4294967296; // 2^32
 const AH = 0x5851f42d, AL = 0x4c957f2d;
 const CH = 0x14057b7e, CL = 0xf767814f;
 
-const KEY = Symbol.for('@slnknrr/crypto-lib.js/lcg');
+const KEY = Symbol.for('@slnknrr/webcryptoapi-impl.js/lcg');
 
 // globalThis is ES2020; older engines name the global object differently.
 const G = typeof globalThis !== 'undefined' ? globalThis

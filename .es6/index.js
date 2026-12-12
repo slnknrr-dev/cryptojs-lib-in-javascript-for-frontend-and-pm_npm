@@ -1,4 +1,4 @@
-// @slnknrr/crypto-lib.js 0.2.0, MIT. Built from index.js by build.mjs: do not edit.
+// @slnknrr/webcryptoapi-impl.js 0.2.0, MIT. Built from index.js by build.mjs: do not edit.
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -11,7 +11,7 @@ var AH = 1481765933;
 var AL = 1284865837;
 var CH = 335903614;
 var CL = 4150755663;
-var KEY = /* @__PURE__ */ Symbol.for("@slnknrr/crypto-lib.js/lcg");
+var KEY = /* @__PURE__ */ Symbol.for("@slnknrr/webcryptoapi-impl.js/lcg");
 var G = typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : Function("return this")();
 var S = G[KEY] || (G[KEY] = initial());
 function initial() {
@@ -6031,7 +6031,7 @@ var crypto = class {
     return getRandomValues(...args);
   }
 };
-var KEY2 = /* @__PURE__ */ Symbol.for("@slnknrr/crypto-lib.js/key");
+var KEY2 = /* @__PURE__ */ Symbol.for("@slnknrr/webcryptoapi-impl.js/key");
 var CryptoKey = class {
   constructor(t) {
     if (t !== TOKEN) throw new TypeError("Illegal constructor");

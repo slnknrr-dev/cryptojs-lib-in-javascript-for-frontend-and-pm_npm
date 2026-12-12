@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>crypto-lib.js — crypto.subtle for pages without HTTPS</title>
+<title>webcryptoapi-impl.js — crypto.subtle for pages without HTTPS</title>
 <meta name="description" content="The Web Crypto API in plain JavaScript, for pages served over plain http://. The same methods, parameters and errors as the original, the post-quantum algorithms included.">
-<link rel="canonical" href="https://slnknrr-dev.github.io/cryptojs-lib-in-javascript-for-frontend-and-pm_npm/">
+<link rel="canonical" href="https://slnknrr-dev.github.io/webcryptoapi-impl-in-javascript/">
 <!--online-->
 <script>
   // This page lives on GitHub Pages. Opened anywhere else (a local file, a raw view) it sends you there.
   // Add ?dev to the address to look at it locally. Local builds and offline copies have no such block.
   (function () {
-    var home = 'https://slnknrr-dev.github.io/cryptojs-lib-in-javascript-for-frontend-and-pm_npm/';
+    var home = 'https://slnknrr-dev.github.io/webcryptoapi-impl-in-javascript/';
     if (location.host === 'slnknrr-dev.github.io' || /[?&]dev\b/.test(location.search)) return;
     location.replace(home);
   })();
@@ -230,7 +230,7 @@
     </nav>
     <a class="iconbtn push" data-page="tools" href="tools.html">Tools</a>
     <!--online--><button class="iconbtn" id="offline" type="button" title="Save this page as one HTML file that works without a network">Offline copy</button><!--/online-->
-    <a class="iconbtn gh" href="https://github.com/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm">GitHub</a>
+    <a class="iconbtn gh" href="https://github.com/slnknrr-dev/webcryptoapi-impl-in-javascript">GitHub</a>
     <button class="iconbtn" id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
   </div>
 </div>
@@ -249,7 +249,7 @@
         <dl>
           <dt>secure context</dt><dd id="ctx-secure">…</dd>
           <dt>native crypto.subtle</dt><dd id="ctx-native">…</dd>
-          <dt>crypto-lib.js</dt><dd id="ctx-lib">loading…</dd>
+          <dt>webcryptoapi-impl.js</dt><dd id="ctx-lib">loading…</dd>
           <dt>results compared</dt><dd id="ctx-compared">0</dd>
         </dl>
       </div>
@@ -288,14 +288,14 @@
         <div class="num">02 · Examples</div>
         <div>
           <h2>Run it here, check it against the browser.</h2>
-          <p>Every example runs on <code>crypto-lib.js</code>. Where this browser has a native <code>crypto.subtle</code> and knows the algorithm, the result is checked there too: the native side decrypts, verifies or recomputes what the library produced.</p>
+          <p>Every example runs on <code>webcryptoapi-impl.js</code>. Where this browser has a native <code>crypto.subtle</code> and knows the algorithm, the result is checked there too: the native side decrypts, verifies or recomputes what the library produced.</p>
         </div>
       </div>
 
       <!-- 01 hashes -->
       <article class="ex" id="ex-digest">
         <header><span class="n">01</span><div><h3>Hashes</h3><p>SHA-1, SHA-2, SHA-3 and the extendable-output functions of the draft. Type to rehash.</p></div><span class="tag">digest</span></header>
-        <div class="src"><div class="tabs"><span>digest.js</span><button type="button" data-copy>copy</button></div><pre data-code>import { crypto } from 'crypto-lib.js';
+        <div class="src"><div class="tabs"><span>digest.js</span><button type="button" data-copy>copy</button></div><pre data-code>import { crypto } from 'webcryptoapi-impl.js';
 
 const data = new TextEncoder().encode(text);
 const hash = await crypto.subtle.digest(<b data-alg>'SHA3-256'</b>, data);</pre></div>
@@ -445,8 +445,8 @@ crypto.getRandomValues([0, 0, 0, 0]);
         </div>
       </div>
       <div class="legend">
-        <span class="chips"><span class="on">sign</span></span> crypto-lib.js
-        <span class="chips"><span class="nat">sign</span></span> crypto-lib.js and this browser
+        <span class="chips"><span class="on">sign</span></span> webcryptoapi-impl.js
+        <span class="chips"><span class="nat">sign</span></span> webcryptoapi-impl.js and this browser
         <span id="native-supports"></span>
       </div>
       <div id="algos"></div>
@@ -484,16 +484,16 @@ crypto.getRandomValues([0, 0, 0, 0]);
       <div class="install">
         <div>
           <div class="snippet"><header><span>jsDelivr, from GitHub</span><button type="button" data-copy>copy</button></header><pre data-code>&lt;script type="module"&gt;
-  import { crypto } from 'https://cdn.jsdelivr.net/gh/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm@main/.es6/index.js';
+  import { crypto } from 'https://cdn.jsdelivr.net/gh/slnknrr-dev/webcryptoapi-impl-in-javascript@main/.es6/index.js';
 
   const hash = await crypto.subtle.digest('SHA-256', [0x61, 0x62, 0x63]);
 &lt;/script&gt;</pre></div>
           <p class="note">Replace <code>@main</code> with a commit, <code>@&lt;sha&gt;</code>, so the file never changes under you.</p>
         </div>
         <div>
-          <div class="snippet"><header><span>npm</span><button type="button" data-copy>copy</button></header><pre data-code>npm install @slnknrr/crypto-lib.js
+          <div class="snippet"><header><span>npm</span><button type="button" data-copy>copy</button></header><pre data-code>npm install @slnknrr/webcryptoapi-impl.js
 
-import { crypto as polyfill } from '@slnknrr/crypto-lib.js';
+import { crypto as polyfill } from '@slnknrr/webcryptoapi-impl.js';
 
 // the native implementation where it exists
 const webcrypto = globalThis.crypto &amp;&amp; globalThis.crypto.subtle ? globalThis.crypto : polyfill;</pre></div>
@@ -524,8 +524,8 @@ const webcrypto = globalThis.crypto &amp;&amp; globalThis.crypto.subtle ? global
 
 <footer>
   <div class="wrap">
-    <span>crypto-lib.js · MIT · © 2026 Yury Slinkin</span>
-    <span><a data-page="tools" href="tools.html">Tools</a> · <a href="https://github.com/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm">GitHub</a> · <a href="https://www.npmjs.com/package/@slnknrr/crypto-lib.js">npm</a> · build <span id="build">{{BUILD}}</span></span>
+    <span>webcryptoapi-impl.js · MIT · © 2026 Yury Slinkin</span>
+    <span><a data-page="tools" href="tools.html">Tools</a> · <a href="https://github.com/slnknrr-dev/webcryptoapi-impl-in-javascript">GitHub</a> · <a href="https://www.npmjs.com/package/@slnknrr/webcryptoapi-impl.js">npm</a> · build <span id="build">{{BUILD}}</span></span>
   </div>
 </footer>
 
@@ -555,7 +555,7 @@ const webcrypto = globalThis.crypto &amp;&amp; globalThis.crypto.subtle ? global
   (window.CompressionStream
     ? new Response(new Blob([source]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(b => (b.byteLength / 1024).toFixed(0) + ' KB')
     : Promise.resolve((source.length / 1024).toFixed(0) + ' KB raw')
-  ).then(v => { $('f-size').textContent = v; $('ctx-lib').innerHTML = '<span class="yes">' + (/crypto-lib\.js ([0-9.]+)/.exec(source) || [, ''])[1] + '</span> · ' + v; });
+  ).then(v => { $('f-size').textContent = v; $('ctx-lib').innerHTML = '<span class="yes">' + (/webcryptoapi-impl\.js ([0-9.]+)/.exec(source) || [, ''])[1] + '</span> · ' + v; });
 
   // ---------- output helpers
   function rows(el, list) {
@@ -688,7 +688,7 @@ const webcrypto = globalThis.crypto &amp;&amp; globalThis.crypto.subtle ? global
   // ---------- 05 passwords
   async function runKdf() {
     const v = $('p-alg').value, argon = v.indexOf('argon2') === 0;
-    const salt = enc('crypto-lib.js demo salt');
+    const salt = enc('webcryptoapi-impl.js demo salt');
     const params = argon
       ? { name: 'Argon2id', nonce: salt, memory: v === 'argon2' ? 19456 : 4096, passes: v === 'argon2' ? 2 : 3, parallelism: 1 }
       : { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: v === 'pbkdf2' ? 100000 : 10000 };
@@ -699,7 +699,7 @@ const webcrypto = globalThis.crypto &amp;&amp; globalThis.crypto.subtle ? global
     });
     const pw = await subtle.importKey(fmt, enc($('p-text').value), name, false, ['deriveBits']);
     const [bits, t] = await timed(() => subtle.deriveBits(params, pw, 256));
-    rows($('p-out'), [['algorithm', esc(name), ''], ['salt', esc('"crypto-lib.js demo salt"'), ''], ['256 bits', hex(bits), ms(t)]]);
+    rows($('p-out'), [['algorithm', esc(name), ''], ['salt', esc('"webcryptoapi-impl.js demo salt"'), ''], ['256 bits', hex(bits), ms(t)]]);
     verdict($('p-verdict'), 'wait', 'the browser is deriving the same bits…');
     const r = await onNative(async s => hex(await s.deriveBits(params, await s.importKey(fmt, enc($('p-text').value), name, false, ['deriveBits']), 256)));
     if (r.none) verdict($('p-verdict'), 'na', r.none);
@@ -790,7 +790,7 @@ const webcrypto = globalThis.crypto &amp;&amp; globalThis.crypto.subtle ? global
     if (a && a.error || x && x.error) { rows($('q-out'), [['error', esc((a && a.error) || x.error), '']]); return; }
     const mine = supportsSafe(SC, op, a, x);
     const theirs = NSC ? (supportsSafe(NSC, op, a, x) ? '<span class="yes">true</span>' : '<span class="no">false</span>') : `<span class="na">${native ? 'no supports() in this browser' : 'no native crypto.subtle'}</span>`;
-    rows($('q-out'), [['crypto-lib.js', mine ? '<span class="yes">true</span>' : '<span class="no">false</span>', ''], ['this browser', theirs, '']]);
+    rows($('q-out'), [['webcryptoapi-impl.js', mine ? '<span class="yes">true</span>' : '<span class="no">false</span>', ''], ['this browser', theirs, '']]);
   }
   ['q-op', 'q-alg', 'q-extra'].forEach(id => $(id).addEventListener('input', ask));
   ask();
@@ -824,7 +824,7 @@ const webcrypto = globalThis.crypto &amp;&amp; globalThis.crypto.subtle ? global
       if (html[i] === '\n') i++;
     }
     return (out + html.slice(i))
-      .replace(/data-page="(demo|tools)" href="[^"]*"/g, (m, p) => 'data-page="' + p + '" href="crypto-lib.js-' + p + '.html"')
+      .replace(/data-page="(demo|tools)" href="[^"]*"/g, (m, p) => 'data-page="' + p + '" href="webcryptoapi-impl.js-' + p + '.html"')
       .replace('<html lang="en">', '<html lang="en" data-offline>');
   }
   // this page as served: from the network, else from the service worker's cache; a source page (?dev) gets the library put in
@@ -850,7 +850,7 @@ const webcrypto = globalThis.crypto &amp;&amp; globalThis.crypto.subtle ? global
     try {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([offlineCopy(await ownSource())], { type: 'text/html' }));
-      a.download = 'crypto-lib.js-' + PAGE + '.html';
+      a.download = 'webcryptoapi-impl.js-' + PAGE + '.html';
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     } catch (e) {

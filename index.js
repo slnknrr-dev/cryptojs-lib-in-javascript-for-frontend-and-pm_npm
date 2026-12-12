@@ -85,7 +85,7 @@ export class crypto {
 
 // A key is any object { type, extractable, algorithm, usages } with the key material
 // under KEY. CryptoKey instances come from createKey(); similar objects are accepted too.
-export const KEY = Symbol.for('@slnknrr/crypto-lib.js/key');
+export const KEY = Symbol.for('@slnknrr/webcryptoapi-impl.js/key');
 
 export class CryptoKey {
 	constructor(t) { if (t !== TOKEN) throw new TypeError('Illegal constructor'); }

@@ -1,8 +1,8 @@
 // The pages as single files: DEMO.html and TOOLS.html with .es6/index.js put in.
 // usage: node site.mjs pages | demo | tools | site      (or: npm run <mode>, node --run <mode>)
 //   pages  _site/index.html, _site/tools.html, _site/sw.js: GitHub Pages
-//   demo   dist/crypto-lib.js-demo.html    ┐ local builds: no redirect to Pages, no service worker,
-//   tools  dist/crypto-lib.js-tools.html   │ open them straight from the disk; the same files as the
+//   demo   dist/webcryptoapi-impl.js-demo.html    ┐ local builds: no redirect to Pages, no service worker,
+//   tools  dist/webcryptoapi-impl.js-tools.html   │ open them straight from the disk; the same files as the
 //   site   both                            ┘ Offline copy button of the pages saves
 // Run node build.mjs first when the sources changed: .es6/index.js is what goes in.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -44,13 +44,13 @@ function offline(html) {
 		if (html[i] === '\n') i++;
 	}
 	return (out + html.slice(i))
-		.replace(/data-page="(demo|tools)" href="[^"]*"/g, (m, p) => 'data-page="' + p + '" href="crypto-lib.js-' + p + '.html"')
+		.replace(/data-page="(demo|tools)" href="[^"]*"/g, (m, p) => 'data-page="' + p + '" href="webcryptoapi-impl.js-' + p + '.html"')
 		.replace('<html lang="en">', '<html lang="en" data-offline>');
 }
 
 // Network first: a fresh page whenever the network answers in time, the cached copy otherwise.
 // Only the two pages; caches of other sites on the same origin (other Pages repositories) are left alone.
-const SW = `// Service worker of the crypto-lib.js pages, build ${build}: both pages keep working without a network.
+const SW = `// Service worker of the webcryptoapi-impl.js pages, build ${build}: both pages keep working without a network.
 const CACHE = 'cryptolib-pages-${build}';
 const PAGES = ['./', './tools.html'];
 const URLS = PAGES.map(p => new URL(p, self.registration.scope).href);
@@ -103,7 +103,7 @@ if (mode === 'pages') {
 } else {
 	mkdirSync('dist', { recursive: true });
 	for (const name of mode === 'site' ? Object.keys(PAGES) : [mode]) {
-		const out = 'dist/crypto-lib.js-' + name + '.html', html = offline(page(name));
+		const out = 'dist/webcryptoapi-impl.js-' + name + '.html', html = offline(page(name));
 		writeFileSync(out, html);
 		console.log(`${out}  ${(html.length / 1024).toFixed(1)} KB  build ${build}`);
 	}

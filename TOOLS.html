@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>crypto-lib.js tools — hashes, encryption, keys and passwords in the page</title>
-<meta name="description" content="Hash, encrypt, sign, exchange keys and generate passwords in the browser with crypto-lib.js, the Web Crypto API in plain JavaScript. Nothing leaves the page.">
-<link rel="canonical" href="https://slnknrr-dev.github.io/cryptojs-lib-in-javascript-for-frontend-and-pm_npm/tools.html">
+<title>webcryptoapi-impl.js tools — hashes, encryption, keys and passwords in the page</title>
+<meta name="description" content="Hash, encrypt, sign, exchange keys and generate passwords in the browser with webcryptoapi-impl.js, the Web Crypto API in plain JavaScript. Nothing leaves the page.">
+<link rel="canonical" href="https://slnknrr-dev.github.io/webcryptoapi-impl-in-javascript/tools.html">
 <!--online-->
 <script>
   // This page lives on GitHub Pages. Opened anywhere else (a local file, a raw view) it sends you there.
   // Add ?dev to the address to look at it locally. Local builds and offline copies have no such block.
   (function () {
-    var home = 'https://slnknrr-dev.github.io/cryptojs-lib-in-javascript-for-frontend-and-pm_npm/tools.html';
+    var home = 'https://slnknrr-dev.github.io/webcryptoapi-impl-in-javascript/tools.html';
     if (location.host === 'slnknrr-dev.github.io' || /[?&]dev\b/.test(location.search)) return;
     location.replace(home + location.hash);
   })();
@@ -210,7 +210,7 @@
     <div class="end">
       <a class="iconbtn" id="demo" data-page="demo" href="index.html">Demo</a>
       <!--online--><button class="iconbtn" id="offline" type="button" title="Save this page as one HTML file that works without a network">Offline copy</button><!--/online-->
-      <a class="iconbtn" href="https://github.com/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm">GitHub</a>
+      <a class="iconbtn" href="https://github.com/slnknrr-dev/webcryptoapi-impl-in-javascript">GitHub</a>
       <button class="iconbtn" id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
     </div>
   </div>
@@ -435,8 +435,8 @@
 
 <footer>
   <div class="wrap">
-    <span>crypto-lib.js · MIT · © 2026 Yury Slinkin</span>
-    <span><a data-page="demo" href="index.html">Demo</a> · <a href="https://github.com/slnknrr-dev/cryptojs-lib-in-javascript-for-frontend-and-pm_npm">GitHub</a> · <a href="https://www.npmjs.com/package/@slnknrr/crypto-lib.js">npm</a> · build <span id="build">{{BUILD}}</span></span>
+    <span>webcryptoapi-impl.js · MIT · © 2026 Yury Slinkin</span>
+    <span><a data-page="demo" href="index.html">Demo</a> · <a href="https://github.com/slnknrr-dev/webcryptoapi-impl-in-javascript">GitHub</a> · <a href="https://www.npmjs.com/package/@slnknrr/webcryptoapi-impl.js">npm</a> · build <span id="build">{{BUILD}}</span></span>
   </div>
 </footer>
 <div class="toast" id="toast" hidden></div>
@@ -533,7 +533,7 @@
   document.addEventListener('click', e => { const b = e.target.closest('[data-copyof]'); if (b) copy($(b.dataset.copyof).value); });
 
   // ---------- context strip
-  $('s-lib').textContent = 'crypto-lib.js ' + ((/crypto-lib\.js ([0-9.]+)/.exec(inline ? inline.textContent.slice(0, 200) : '') || [])[1] || 'dev');
+  $('s-lib').textContent = 'webcryptoapi-impl.js ' + ((/webcryptoapi-impl\.js ([0-9.]+)/.exec(inline ? inline.textContent.slice(0, 200) : '') || [])[1] || 'dev');
   $('s-secure').innerHTML = window.isSecureContext ? '<span class="yes">yes</span>' : '<span class="no">no</span>';
   $('s-native').innerHTML = window.isSecureContext && window.crypto && window.crypto.subtle ? '<span class="yes">available</span>' : '<span class="no">undefined</span>';
   $('s-random').textContent = 'a 64-bit LCG seeded from ' + (window.crypto && window.crypto.getRandomValues ? 'crypto.getRandomValues' : 'Math.random and the clock');
@@ -1270,7 +1270,7 @@
       if (html[i] === '\n') i++;
     }
     return (out + html.slice(i))
-      .replace(/data-page="(demo|tools)" href="[^"]*"/g, (m, p) => 'data-page="' + p + '" href="crypto-lib.js-' + p + '.html"')
+      .replace(/data-page="(demo|tools)" href="[^"]*"/g, (m, p) => 'data-page="' + p + '" href="webcryptoapi-impl.js-' + p + '.html"')
       .replace('<html lang="en">', '<html lang="en" data-offline>');
   }
   // this page as served: from the network, else from the service worker's cache; a source page (?dev) gets the library put in
@@ -1296,7 +1296,7 @@
     try {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([offlineCopy(await ownSource())], { type: 'text/html' }));
-      a.download = 'crypto-lib.js-' + PAGE + '.html';
+      a.download = 'webcryptoapi-impl.js-' + PAGE + '.html';
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     } catch (e) {
